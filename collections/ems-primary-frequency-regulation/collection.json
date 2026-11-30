@@ -1,8 +1,8 @@
 {
   "_comment": "@AI_GENERATED",
-  "name": "EMS 一次调频技术要求与实现",
+  "name": "EMS 一次调频：频率动态、储能执行与考核",
   "order": 22,
-  "description": "从并网标准与调度规程的要求，到 EMS 的测频、下垂计算、时序预算、考核与验收",
+  "description": "频率动态、死区与下垂、SOC 与 AGC 合成、执行链路时序、测频与状态机、积分电量考核、经济性、试验与故障诊断",
   "icon": "🎛️",
   "level": "进阶",
   "cover": "img/cover.png",

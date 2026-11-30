@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 modules = sorted(p.stem for p in HERE.glob("ch[0-9][0-9]_*.py"))
 
 selected = sys.argv[1:] or modules

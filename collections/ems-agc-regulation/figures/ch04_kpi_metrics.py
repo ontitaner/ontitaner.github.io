@@ -1,174 +1,132 @@
 # @AI_GENERATED
-"""第 04 章配图：K1/K2/K3 三项核心指标可视化。
+"""04 章配图。
 
-构图原则：每张图只转译正文对应小节的显式手算数字（单一数据源），
-不额外引入多场景/随机数据，图内每个数字都能在正文或 lab 找到唯一出处，
-从而把核对成本降到最低。所有参数均为 [教学示例]。
+ch04_a1_segment  ：A1 录波的事件分段（上）、偏差与允许偏差（中）、t_resp 时间分解（右）。
+ch04_granularity ：秒级瞬时值与 60 s 均值两种上送口径对 t_resp、v、Δp 与 Kp 的影响。
 """
 from __future__ import annotations
 
 import numpy as np
 
-from _style import (C_K1, C_K2, C_K3, C_GRID, C_LIMIT, C_OK, C_ACC, C_PURPLE,
-                    IMG_DIR, manifest, save, plt)
+from _style import C_ACC, C_CHG, C_DIS, C_GRID, C_LIMIT, C_OK, C_PURPLE, manifest, plt, save
+from ems_lab.agc_core import A1_K2_STAGES, analyze_segment, moving_average, region_indices, simulate_step
+
+P0, P1, BAND = 40.0, 70.0, 1.0
 
 
-def fig_k2_response_time():
-    """K2 时间预算：6 环节水平条 + 30s 限值线。
+def fig_segment():
+    trace = simulate_step(P0, P1, t_end_s=55.0)
+    s = analyze_segment(trace, 0.0, P0, P1)
+    k = region_indices(s)
+    t = np.array([x[0] for x in trace])
+    p = np.array([x[1] for x in trace])
+    fig = plt.figure(figsize=(14.5, 7.6))
+    gs = fig.add_gridspec(2, 2, width_ratios=[2.6, 1], height_ratios=[2.4, 1], hspace=0.12, wspace=0.22)
+    ax = fig.add_subplot(gs[0, 0])
+    ax.step([-5, 0, 55], [P0, P1, P1], where="post", color=C_GRID, ls="--", lw=1.4, label="AGC 设点")
+    ax.plot(np.r_[-5, t], np.r_[P0, p], color=C_DIS, lw=2.3, label="并网点出力（考核测点）")
+    ax.axhspan(P0 - BAND, P0 + BAND, color=C_ACC, alpha=0.18, label="起始判定带 P_start ± 1 MW")
+    ax.axhspan(P1 - BAND, P1 + BAND, color=C_OK, alpha=0.15, label="到达判定带 P_target ± 1 MW")
+    w0, w1 = s.t_enter_s + 5, s.t_enter_s + 35
+    ax.axvspan(w0, w1, color=C_PURPLE, alpha=0.07, label="稳态窗口")
+    for x, lab, c in ((0.0, "T_cmd", C_GRID), (s.t_leave_s, f"t_leave {s.t_leave_s:.1f} s", C_LIMIT),
+                      (s.t_enter_s, f"t_enter {s.t_enter_s:.1f} s", C_OK)):
+        ax.axvline(x, color=c, ls=":", lw=1.3)
+        ax.text(x + 0.4, 43, lab, fontsize=9, color=c, rotation=90, va="bottom")
+    ax.annotate("", xy=(s.t_enter_s, 62), xytext=(s.t_leave_s, 62),
+                arrowprops=dict(arrowstyle="<->", color=C_DIS))
+    ax.text(s.t_enter_s + 1, 61.2, f"Δt = {s.t_enter_s - s.t_leave_s:.1f} s，ΔP = 30 − 2×1 = 28 MW\n"
+            f"v = 28 / 14 = {s.v_mw_s:.1f} MW/s", fontsize=9, color=C_DIS)
+    ax.text(w0 + 0.5, 72.3, f"Δp = mean|P − 70| = {s.dp_mw:.2f} MW，P_end = {s.p_end_mw:.2f} MW",
+            fontsize=9.5, color=C_PURPLE)
+    ax.set_xlim(-5, 55)
+    ax.set_ylim(36, 75)
+    ax.set_ylabel("有功 (MW)")
+    ax.set_xticklabels([])
+    ax.set_title("A1：40 → 70 MW 的事件分段与指标取值", fontsize=11.5)
+    ax.legend(loc="lower right", fontsize=8.5)
 
-    数据逐字来自正文「K2 的时间预算」代码示例：
-    104轮询=4、EMS解析=0.5、死区+分配=0.5、EMS→PCS=0.5、PCS响应=1、到达阈值=3
-    → 合计 9.5s，限值 30s，余量 20.5s（68.3%），最大贡献项=104轮询。
-    """
-    names = ["104轮询", "EMS解析+校验", "死区+分配", "EMS→PCS下发", "PCS内部响应", "出力到达阈值"]
-    dur = [4.0, 0.5, 0.5, 0.5, 1.0, 3.0]
-    limit = 30.0
-    total = sum(dur)          # 9.5
-    margin = limit - total    # 20.5
+    ax = fig.add_subplot(gs[1, 0])
+    dev = np.abs(p - P1)
+    ax.plot(t, dev, color=C_DIS, lw=2)
+    ax.axhline(1.0, color=C_LIMIT, ls="--", lw=1.4)
+    ax.text(54, 1.1, "Δp_allow = 1.0 MW（K3 = 0）", ha="right", fontsize=8.5, color=C_LIMIT)
+    ax.axhline(s.dp_mw, color=C_PURPLE, ls=":", lw=1.4)
+    ax.text(54, s.dp_mw + 0.1, f"Δp = {s.dp_mw:.2f} MW → K3 = {k['K3']:.2f}", ha="right", fontsize=8.5, color=C_PURPLE)
+    ax.axvspan(w0, w1, color=C_PURPLE, alpha=0.07)
+    ax.set_xlim(-5, 55)
+    ax.set_ylim(0, 3)
+    ax.set_xlabel("时间 (s)")
+    ax.set_ylabel("|P − P_target| (MW)")
 
-    fig, ax = plt.subplots(figsize=(9, 5.5))
-    y = np.arange(len(names))[::-1]
-    colors = [C_K2 if i == 0 else C_ACC for i in range(len(names))]
-    ax.barh(y, dur, color=colors, alpha=0.85, edgecolor="white")
-    for yi, d in zip(y, dur):
-        ax.text(d + 0.15, yi, f"{d:.1f}s", va="center", fontsize=10,
-                color=C_K2 if d == dur[0] else C_GRID)
-    ax.set_yticks(y)
-    ax.set_yticklabels(names)
-    ax.invert_yaxis()
-    ax.set_xlabel("耗时 (s)")
-    ax.set_xlim(0, 34)
-    ax.set_title("K2 时间预算：6 环节合计 9.5s（东北：轮询 4s、限值 30s）", fontsize=11)
-
-    ax.axvline(limit, color=C_LIMIT, ls="--", lw=1.5)
-    ax.text(limit, len(names) - 0.1, f"限值 {limit:.0f}s", color=C_LIMIT,
-            fontsize=9, ha="right", va="bottom")
-    ax.axvline(total, color=C_K2, ls=":", lw=1.2)
-    ax.text(total, -0.7, f"合计 {total:.1f}s", color=C_K2, fontsize=9, ha="center")
-    ax.annotate(f"余量 {margin:.1f}s（68.3%）\n最大贡献项 = 104轮询（唯一不可控大头）",
-                xy=(dur[0], y[0]), xytext=(dur[0] + 2.0, y[0] - 1.2),
-                arrowprops=dict(arrowstyle="->", color=C_K2),
-                fontsize=9, color=C_K2, bbox=dict(fc="white", ec=C_K2, alpha=0.9))
-
-    fig.text(0.5, 0.01, "K2 = T_start_move − T_cmd_issued   |   合计 = 4+0.5+0.5+0.5+1+3 = 9.5s",
-             ha="center", fontsize=9, color=C_GRID)
-    manifest("ch04_k2_response", [*dur, limit, total, margin])
-    save(fig, "ch04_k2_response")
-
-
-def fig_k1_ramp_rate():
-    """K1 多级限速取最小值：调度要求 + 三级限速。
-
-    数据来自正文「影响 K1 的瓶颈链」+ 02 章手算：
-    调度要求 1.0 Pn/min = 1.67 MW/s；EMS 安全/分配/PCS 各留 20% 余量 → 2.0 MW/s。
-    """
-    pn = 100.0
-    req = 1.0 * pn / 60.0        # 1.67 MW/s = 1.0 Pn/min
-    with_margin = req * 1.2      # 2.0 MW/s = 1.2 Pn/min（留 20% 余量）
-
-    levels = ["调度要求 K1", "EMS 安全限速", "分配模块限速", "PCS ramp"]
-    vals = [req, with_margin, with_margin, with_margin]
-    units = ["1.0 Pn/min", "1.2 Pn/min", "1.2 Pn/min", "1.2 Pn/min"]
-
-    fig, ax = plt.subplots(figsize=(9, 5.5))
-    y = np.arange(len(levels))[::-1]
-    colors = [C_K1, C_ACC, C_ACC, C_ACC]
-    ax.barh(y, vals, color=colors, alpha=0.85, edgecolor="white")
-    for yi, v, u in zip(y, vals, units):
-        ax.text(v + 0.05, yi, f"{v:.2f} MW/s（{u}）", va="center", fontsize=10)
-    ax.axvline(req, color=C_LIMIT, ls="--", lw=1.5)
-    ax.text(req, len(levels) - 0.1, f"达标线 {req:.2f} MW/s", color=C_LIMIT,
-            fontsize=9, ha="right", va="bottom")
-    ax.set_yticks(y)
-    ax.set_yticklabels(levels)
-    ax.invert_yaxis()
-    ax.set_xlabel("限速 (MW/s)")
-    ax.set_xlim(0, 2.7)
-    ax.set_title("K1 多级限速：三级都 ≥2.0 MW/s 才达标", fontsize=11)
-    ax.annotate("实际 K1 = min(以上)\n每层留 20% 余量 → 1.67×1.2 = 2.0",
-                xy=(with_margin, y[1]), xytext=(2.15, y[1] + 0.7),
-                arrowprops=dict(arrowstyle="->", color=C_K1),
-                fontsize=9, color=C_K1, bbox=dict(fc="white", ec=C_K1, alpha=0.9))
-
-    fig.text(0.5, 0.01, "K1 = ΔP / ΔT   |   调度要求 ≥1.0 Pn/min = 1.67 MW/s（100 MW 场站）",
-             ha="center", fontsize=9, color=C_GRID)
-    manifest("ch04_k1_ramp", [pn, req, with_margin, 1.0, 1.2])
-    save(fig, "ch04_k1_ramp")
+    ax = fig.add_subplot(gs[0, 1])
+    short = ["主站→网关", "网关→EMS", "EMS 处理", "EMS→PCS", "爬过起始带\n1 MW ÷ 2 MW/s"]
+    names = list(A1_K2_STAGES)
+    vals = list(A1_K2_STAGES.values())
+    left = 0.0
+    cols = [C_CHG, C_ACC, C_PURPLE, C_OK, C_DIS]
+    for i, (n, v) in enumerate(zip(names, vals)):
+        ax.barh(len(names) - i, v, left=left, color=cols[i], height=0.6)
+        ax.text(left + v + 0.03, len(names) - i, f"{v:.2f} s", va="center", fontsize=9)
+        left += v
+    ax.barh(0, left, color=C_GRID, height=0.6)
+    ax.text(left + 0.03, 0, f"t_resp = {left:.2f} s", va="center", fontsize=9.5, fontweight="bold")
+    ax.set_yticks(range(len(names) + 1))
+    ax.set_yticklabels(["合计"] + short[::-1], fontsize=8.5)
+    ax.set_xlim(0, 2.1)
+    ax.set_title("t_resp 的时间分解，单位 s（主站指令周期不计入）", fontsize=10.5)
+    axk = fig.add_subplot(gs[1, 1])
+    axk.axis("off")
+    axk.text(0.02, 0.95, f"K1 = v/v_N = 2.0/1.667 = {k['K1']:.2f}\nK2 = 1 − t_resp/t_N = 1 − 1.3/30 = {k['K2']:.4f}\n"
+             f"K3 = 1 − Δp/Δp_allow = 1 − 0.15/1.0 = {k['K3']:.2f}\nKp = K1·K2·K3 = {k['Kp']:.4f}\n"
+             f"D = |70.15 − 40.00| = {s.depth_mw:.2f} MW",
+             transform=axk.transAxes, va="top", fontsize=10, bbox=dict(fc="#f7f7f9", ec=C_GRID))
+    manifest("ch04_a1_segment", [s.t_leave_s, s.t_enter_s, s.v_mw_s, s.dp_mw, s.p_end_mw,
+                                 round(k["K1"], 4), round(k["K2"], 4), round(k["K3"], 4), round(k["Kp"], 4)])
+    save(fig, "ch04_a1_segment")
 
 
-def fig_k3_precision():
-    """K3 稳态偏差 vs 三级限值带。
-
-    数据逐字来自正文「定义与限值」限值表：
-    ≤±3% Pn = ±3 MW、≤±2% Pn = ±2 MW、≤±1% Pn = ±1 MW（100 MW 场站）。
-    """
-    pn = 100.0
-    limits_pct = [3.0, 2.0, 1.0]
-    limits_mw = [pn * p / 100 for p in limits_pct]   # 3 / 2 / 1 MW
-
-    rng = np.random.default_rng(7)
-    n = 30
-    err = rng.normal(0.2, 0.6, n)
-    err[5] = 3.5     # 教学示例：3 个点超过 ±3% 限值
-    err[14] = -3.8
-    err[26] = 4.1
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-    x = np.arange(1, n + 1)
-    over = np.abs(err) > limits_mw[0]
-
-    # 三级限值带：由内向外逐级变浅，±3% 之外为越限警示区
-    ax.axhspan(-1, 1, color=C_K3, alpha=0.10, zorder=0)
-    ax.axhspan(-2, -1, color=C_PURPLE, alpha=0.05, zorder=0)
-    ax.axhspan(1, 2, color=C_PURPLE, alpha=0.05, zorder=0)
-    ax.axhspan(-3, -2, color=C_LIMIT, alpha=0.04, zorder=0)
-    ax.axhspan(2, 3, color=C_LIMIT, alpha=0.04, zorder=0)
-    ax.axhspan(-6, -3, color=C_LIMIT, alpha=0.025, zorder=0)
-    ax.axhspan(3, 6, color=C_LIMIT, alpha=0.025, zorder=0)
-
-    # 时序连线 + 散点（时序数据用散点而非柱状）
-    ax.plot(x, err, color=C_GRID, lw=1, alpha=0.35, zorder=2)
-    ax.scatter(x[~over], err[~over], s=48, color=C_OK, edgecolor="white",
-               linewidth=0.9, zorder=3, label="稳态偏差（合格）")
-    ax.scatter(x[over], err[over], s=120, color=C_LIMIT, edgecolor="white",
-               linewidth=1.3, zorder=4, label="越限点（> ±3% Pn）")
-
-    # 三级限值线
-    for pct, mw, c, ls in [(3.0, 3.0, C_LIMIT, "--"),
-                           (2.0, 2.0, C_PURPLE, "-."),
-                           (1.0, 1.0, C_K3, ":")]:
-        ax.axhline(mw, color=c, ls=ls, lw=1.7, zorder=1)
-        ax.axhline(-mw, color=c, ls=ls, lw=1.7, zorder=1)
-        ax.text(n + 0.8, mw, f"±{pct:.0f}% Pn", va="center", ha="left",
-                fontsize=8.5, color=c, fontweight="bold")
-
-    ax.axhline(0, color="#9aa0a8", lw=0.9, zorder=1)
-
-    # 越限点标注
-    anns = [(6, 3.5, 9.5, 4.7), (15, -3.8, 18.5, -5.3), (27, 4.1, 22.5, 5.4)]
-    for xi, yi, tx, ty in anns:
-        ax.annotate(f"{yi:+.1f} MW", xy=(xi, yi), xytext=(tx, ty),
-                    arrowprops=dict(arrowstyle="->", color=C_LIMIT, lw=1.1),
-                    fontsize=8.5, color=C_LIMIT, fontweight="bold",
-                    bbox=dict(fc="white", ec=C_LIMIT, alpha=0.92, boxstyle="round,pad=0.35"))
-
-    ax.set_xlabel("控制周期", fontsize=11)
-    ax.set_ylabel("稳态偏差 (MW)", fontsize=11)
-    ax.set_title(f"K3 稳态偏差时序 vs 三级限值带（Pn={pn:.0f} MW）", fontsize=13, pad=14)
-    ax.legend(fontsize=8.5, loc="upper right", framealpha=0.92)
-    ax.set_xlim(1, n + 1)
-    ax.set_ylim(-6, 6)
-
-    fig.text(0.5, 0.01, "K3 = |P_actual_ss − P_target| / Pn × 100%（限值 ±3% / ±2% / ±1% Pn）",
-             ha="center", fontsize=9, color=C_GRID)
-    manifest("ch04_k3_precision", [pn, *limits_mw, *limits_pct])
-    save(fig, "ch04_k3_precision")
+def fig_granularity():
+    trace = simulate_step(P0, P1, t_end_s=130.0)
+    avg = moving_average(trace, 60.0)
+    s0 = analyze_segment(trace, 0.0, P0, P1)
+    s1 = analyze_segment(avg, 0.0, P0, P1)
+    k0, k1 = region_indices(s0), region_indices(s1)
+    fig, (ax, axt) = plt.subplots(1, 2, figsize=(14, 5), gridspec_kw={"width_ratios": [2.2, 1]})
+    ax.step([-5, 0, 130], [P0, P1, P1], where="post", color=C_GRID, ls="--", lw=1.3, label="AGC 设点")
+    ax.plot([x[0] for x in trace], [x[1] for x in trace], color=C_DIS, lw=2.2, label="秒级瞬时值")
+    ax.plot([x[0] for x in avg], [x[1] for x in avg], color=C_CHG, lw=2.2, label="60 s 尾随均值")
+    for s, c in ((s0, C_DIS), (s1, C_CHG)):
+        ax.plot(s.t_enter_s, 69, "o", color=c, ms=7)
+        ax.text(s.t_enter_s + 1, 66.5, f"t_enter {s.t_enter_s:.1f} s", fontsize=8.5, color=c)
+    ax.axhspan(69, 71, color=C_OK, alpha=0.12)
+    ax.set_xlim(-5, 130)
+    ax.set_ylim(36, 74)
+    ax.set_xlabel("时间 (s)")
+    ax.set_ylabel("有功 (MW)")
+    ax.set_title("同一段出力，按两种数据粒度计算", fontsize=11)
+    ax.legend(fontsize=9, loc="lower right")
+    axt.axis("off")
+    rows = [["t_resp (s)", f"{s0.t_resp_s:.2f}", f"{s1.t_resp_s:.2f}"],
+            ["v (MW/s)", f"{s0.v_mw_s:.2f}", f"{s1.v_mw_s:.2f}"],
+            ["Δp (MW)", f"{s0.dp_mw:.3f}", f"{s1.dp_mw:.3f}"],
+            ["K1", f"{k0['K1']:.3f}", f"{k1['K1']:.3f}"],
+            ["K2", f"{k0['K2']:.4f}", f"{k1['K2']:.4f}"],
+            ["K3", f"{k0['K3']:.3f}", f"{k1['K3']:.3f}"],
+            ["Kp（B区）", f"{k0['Kp']:.4f}", f"{k1['Kp']:.4f}"]]
+    tb = axt.table(cellText=rows, colLabels=["指标", "秒级", "60 s 均值"], loc="center", cellLoc="center")
+    tb.auto_set_font_size(False)
+    tb.set_fontsize(10)
+    tb.scale(1, 1.7)
+    axt.set_title("均值会把爬坡拉长，主要压低 K1", fontsize=10.5)
+    manifest("ch04_granularity", [s1.t_resp_s, round(s1.v_mw_s, 4), round(s1.dp_mw, 4), round(k1["Kp"], 4)])
+    save(fig, "ch04_granularity")
 
 
 def main():
-    fig_k2_response_time()
-    fig_k1_ramp_rate()
-    fig_k3_precision()
+    print("[ch04_kpi_metrics]")
+    fig_segment()
+    fig_granularity()
 
 
 if __name__ == "__main__":

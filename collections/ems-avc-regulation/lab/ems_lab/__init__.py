@@ -1,7 +1,7 @@
 # @AI_GENERATED
-"""ems_lab -- AVC 教材真实模块
+"""AVC 教材计算库。全部算法在 avc_core.py，正文手算由 tests/test_avc_core.py 断言。
 
-每个模块对应一章或多章的核心算法，所有默认参数 = 正文 [教学示例] 值。
-场景主线：50MW/100MWh 储能电站，PCC 110kV，SVG ±15Mvar，电容 −10Mvar。
+主线：50 MW / 100 MWh 储能，110 kV 并网，短路容量 1000 MVA，PCS 10 × 5.5 MVA，SVG ±15 Mvar，电抗器 2 × 10 Mvar。
 """
+from ems_lab.avc_core import *  # noqa: F401,F403
 # @AI_GENERATED: end

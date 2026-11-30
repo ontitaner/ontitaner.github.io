@@ -1,8 +1,8 @@
 {
   "_comment": "@AI_GENERATED",
-  "name": "AGC二次调频：从调度ACE到全场出力的闭环控制链路",
+  "name": "AGC二次调频：从区域控制偏差到场站闭环执行",
   "order": 23,
-  "description": "ACE计算与TBC/FFC/FTC控制模式选型、K1/K2/K3性能指标测算与考核结算、多资源AGC功率分配策略、IEC104指令链路与EMS状态机实现、并网联调试验与辅助服务市场经济性决策",
+  "description": "区域频率特性与ACE、TBC/FFC/FTC控制模式、调节速率与死区整定、储能多单元分配与SOC管理、K1/K2/K3与Kp统计口径、IEC104设点与状态机、一次调频协调、里程与容量结算、经济性分析与并网试验",
   "icon": "📡",
   "level": "进阶",
   "cover": "img/cover.png",

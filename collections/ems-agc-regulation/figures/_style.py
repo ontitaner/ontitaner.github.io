@@ -14,8 +14,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-IMG_DIR = ROOT / "img"
-IMG_DIR.mkdir(exist_ok=True)
+# 配图写入 content 下的 img/（构建时由 generate-doc-data 同步到 public）
+IMG_DIR = ROOT.parents[2] / "content" / "collections" / ROOT.name / "img"
+IMG_DIR.mkdir(parents=True, exist_ok=True)
+LAB_DIR = ROOT / "lab"
+import sys  # noqa: E402
+sys.path.insert(0, str(LAB_DIR))
 
 plt.rcParams.update({
     "font.sans-serif": ["Microsoft YaHei", "SimHei", "Noto Sans SC", "DengXian"],
@@ -59,7 +63,7 @@ def save(fig, name: str) -> Path:
     fig.tight_layout()
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)
-    print(f"  saved {path.relative_to(ROOT)}")
+    print(f"  saved {path.name}")
     return path
 
 
