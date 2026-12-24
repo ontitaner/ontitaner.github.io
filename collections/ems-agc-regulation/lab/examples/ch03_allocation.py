@@ -26,5 +26,5 @@ sp = allocate(units(), 70.0)["setpoints"]
 act = dict(sp)
 act["U2"] = 15.0
 print(f"[手算 3.3] U2 降额到 15 MW，补差后: {supplement(units(), sp, act)}")
-print(f"[手算 3.4] 下调到 −20 MW: {allocate(units(), -20.0)['setpoints']}")
+print(f"[手算 3.4] 下调到 -20 MW: {allocate(units(), -20.0)['setpoints']}")
 # @AI_GENERATED: end

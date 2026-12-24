@@ -58,9 +58,10 @@ C_FFC = "#e4572e"       # FFC 模式
 C_FTC = "#2a9d8f"       # FTC 模式
 
 
-def save(fig, name: str) -> Path:
+def save(fig, name: str, tight: bool = True) -> Path:
     path = IMG_DIR / f"{name}.png"
-    fig.tight_layout()
+    if tight:
+        fig.tight_layout()
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)
     print(f"  saved {path.name}")

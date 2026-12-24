@@ -23,8 +23,8 @@ for name, layers in steps:
 print(f"[手算 2.2] A1 40→70 MW，2.0 MW/s 爬坡时间 = {ramp_time_s(30, 2.0):.1f} s")
 
 print("[手算 2.3] 死区 0.3 MW，与当前有效目标比较")
-tgt = 100.0
-for p in (100.2, 100.4, 100.2, 100.7):
+tgt = 70.0
+for p in (70.2, 70.4, 70.2, 70.7):
     ok = accept_target(p, tgt, 0.3)
     if ok:
         tgt = p

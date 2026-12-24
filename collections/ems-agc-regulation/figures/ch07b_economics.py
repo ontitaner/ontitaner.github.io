@@ -111,7 +111,7 @@ def fig_soc_day():
     ax.set_ylabel("全站 SOC (%)")
     ax.set_title(f"不做恢复时 SOC 漂移：50% → {soc[-1] * 100:.1f}%（−{(0.5 - soc[-1]) * 100:.1f} 个百分点/天）",
                  fontsize=10.5)
-    ax.text(1, soc[-1] * 100 + 0.6, "约 6 天后单元开始触及能量约束，可调上限下降", fontsize=8.8, color=C_GRID)
+    ax.text(1, soc[-1] * 100 + 0.6, "约 6 天后全站 SOC 接近 10% 下限，可调上限下降", fontsize=8.8, color=C_GRID)
 
     ax = fig.add_subplot(gs[1, 1])
     seg_min = [2, 3, 6, 12, 30]

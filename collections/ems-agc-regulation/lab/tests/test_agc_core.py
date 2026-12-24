@@ -93,15 +93,15 @@ def test_ch02_ramp_time_a1():
 
 
 def test_ch02_deadband_accumulates():
-    tgt = 100.0
-    seq = [100.2, 100.4, 100.2]
+    tgt = 70.0
+    seq = [70.2, 70.4, 70.2]
     accepted = []
     for p in seq:
         if accept_target(p, tgt, 0.3):
             tgt = p
         accepted.append(tgt)
-    assert accepted == [100.0, 100.4, 100.4]
-    assert accept_target(100.3, 100.0, 0.3)   # 等于死区：更新
+    assert accepted == [70.0, 70.4, 70.4]
+    assert accept_target(70.3, 70.0, 0.3)   # 等于死区：更新
 
 
 def test_ch02_deadband_limit():
