@@ -20,7 +20,7 @@ print(f"  98% 门槛允许不可用 {lim:.0f} min，超出 {870 - lim:.0f} min")
 a1 = analyze_segment(simulate_step(40.0, 70.0), 0.0, 40.0, 70.0)
 kp = region_indices(a1)["Kp"]
 
-print("[手算 7.2] A1 单段里程补偿（B 区，价格 6 元/MW）")
+print("[手算 7.2] A1 单段里程补偿（规则乙，键 B，价格 6 元/MW）")
 r = mileage_revenue(a1.depth_mw, kp, 6.0)
 print(f"  R = D × Kp × 价格 = {a1.depth_mw:.2f} × {kp:.4f} × 6 = {r:.2f} 元")
 
@@ -40,7 +40,7 @@ ra, rb = mileage_revenue(86400, kpa, 6.0), mileage_revenue(86400, kpb, 6.0)
 print(f"  K3: {k3a:.2f} → {k3b:.2f}；Kp: {kpa:.4f} → {kpb:.4f}")
 print(f"  月补偿: {ra:,.0f} → {rb:,.0f} 元（−{1 - rb / ra:.0%}）")
 
-print("[手算 7.5] A 区容量补偿（价格 1.0 元/(MW·h)，Kp 门槛 0.8）")
+print("[手算 7.5] 规则甲容量补偿（键 A，价格 1.0 元/(MW·h)，Kp 门槛 0.8）")
 ca = capacity_revenue(100, 720 * 0.99, 1.0, 1.0696, 0.8)
 cb = capacity_revenue(100, 720, 1.0, 0.75, 0.8)
 print(f"  R = 100 × 712.8 × 1.0 = {ca:,.0f} 元（Kp = 1.0696 ≥ 0.8 门槛）")

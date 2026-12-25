@@ -38,7 +38,7 @@ def fig_two_area():
         ax = axes[0, col]
         ax.plot(t, r["df1"], color=C_DIS, lw=2, label="Δf（两区几乎相同）")
         ax.axhline(-0.10, color=C_GRID, ls=":", lw=1)
-        ax.annotate(f"准稳态 Δf = {qs['df1']:+.3f} Hz\n= −600 / (1000 + 5000)", xy=(35, qs["df1"]),
+        ax.annotate(f"准稳态 Δf = {qs['df1']:+.3f} Hz\n= -600 / (1000 + 5000)", xy=(35, qs["df1"]),
                     xytext=(70, -0.22), fontsize=9, arrowprops=dict(arrowstyle="->", color=C_GRID))
         ax.annotate(f"最低点 {r['df1'].min():+.3f} Hz", xy=(t[r["df1"].argmin()], r["df1"].min()),
                     xytext=(40, -0.27), fontsize=8.5, color=C_DIS, arrowprops=dict(arrowstyle="->", color=C_DIS))

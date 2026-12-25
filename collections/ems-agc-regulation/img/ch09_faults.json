@@ -2,7 +2,17 @@
   "_comment": "@AI_GENERATED",
   "figure": "ch09_faults.png",
   "numbers": [
-    44.0
+    4.0,
+    17.0,
+    30.0,
+    44.0,
+    56.0,
+    72.0,
+    76.0,
+    240.0,
+    270.0,
+    600.0,
+    870.0
   ],
   "_comment_end": "@AI_GENERATED: end"
 }

@@ -295,11 +295,11 @@ class RegionRule:
 
 
 REGIONS: Dict[str, RegionRule] = {
-    "A": RegionRule("A区", 1.0, 60.0, 1.5, 3.0, "weighted", 8.0, "capacity", 0.98,
+    "A": RegionRule("规则甲", 1.0, 60.0, 1.5, 3.0, "weighted", 8.0, "capacity", 0.98,
                     capacity_price=1.0, kp_min=0.8),
-    "B": RegionRule("B区", 1.0, 30.0, 1.0, 5.0, "product", 4.0, "mileage", 0.98,
+    "B": RegionRule("规则乙", 1.0, 30.0, 1.0, 5.0, "product", 4.0, "mileage", 0.98,
                     mileage_price=6.0),
-    "C": RegionRule("C区", 1.5, 30.0, 1.0, 5.0, "product", 4.0, "market", 0.95),
+    "C": RegionRule("规则丙", 1.5, 30.0, 1.0, 5.0, "product", 4.0, "market", 0.95),
 }
 MAIN_RULE = REGIONS["B"]
 

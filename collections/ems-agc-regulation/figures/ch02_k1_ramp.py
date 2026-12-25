@@ -15,6 +15,7 @@ from ems_lab.agc_core import (accept_target, analyze_segment, pn_per_min_to_mw_s
 
 V_N = pn_per_min_to_mw_s(1.0)
 TARGET = V_N * 1.2
+_trapz = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
 
 
 def seg(ramp):
@@ -50,11 +51,11 @@ def fig_k1_bottleneck():
     ax2.plot(t, t_req, color=C_OK, lw=1.8, label=f"按 v_N 爬坡的参考轨迹（{V_N:.2f} MW/s）")
     ax2.plot(t, p, color=C_DIS, lw=2.4, label="现场配置实际出力（0.8 MW/s）")
     ax2.fill_between(t, p, t_req, where=t_req > p, color=C_LIMIT, alpha=0.15)
-    lost = float(np.trapezoid(np.clip(t_req - p, 0, None), t)) / 3600
+    lost = float(_trapz(np.clip(t_req - p, 0, None), t)) / 3600
     ax2.text(19.5, 61, f"相对参考轨迹\n少发 {lost * 1000:.0f} kWh", color=C_LIMIT, fontsize=9.5)
     ax2.axvline(s.t_enter_s, color=C_DIS, ls=":")
     ax2.text(s.t_enter_s + 0.5, 42, f"t_enter = {s.t_enter_s:.1f} s", fontsize=9, color=C_DIS)
-    ax2.text(0.98, 0.05, f"v = {s.v_mw_s:.2f} MW/s → K1 = {k['K1']:.2f}\nKp = {k['Kp']:.3f}（B 区）",
+    ax2.text(0.98, 0.05, f"v = {s.v_mw_s:.2f} MW/s → K1 = {k['K1']:.2f}\nKp = {k['Kp']:.3f}（规则乙）",
              transform=ax2.transAxes, ha="right", fontsize=10, bbox=dict(fc="white", ec=C_GRID))
     ax2.set_xlim(-3, 60)
     ax2.set_ylim(36, 74)
@@ -91,7 +92,7 @@ def fig_k1_repair():
     axt = fig.add_subplot(gs[1])
     axt.axis("off")
     tb = axt.table(cellText=rows, colLabels=["阶段", "有效速率 MW/s", "当前瓶颈", "t_resp s", "t_enter s",
-                                             "K1", "K2", "Kp（B区）"], loc="center", cellLoc="center")
+                                             "K1", "K2", "Kp（规则乙）"], loc="center", cellLoc="center")
     tb.auto_set_font_size(False)
     tb.set_fontsize(9.5)
     tb.scale(1, 1.45)
@@ -150,7 +151,7 @@ def fig_deadband():
     axes[1, 0].axhline(1.0, color=C_GRID, ls="--")
     axes[1, 0].text(79, 1.03, "Δp_allow = 1.0 MW（K3 = 0）", ha="right", fontsize=8.5, color=C_GRID)
     axes[1, 0].axhline(0.3, color=C_OK, ls=":")
-    axes[1, 0].set_ylabel("|出力 − 设点| (MW)")
+    axes[1, 0].set_ylabel("|出力 - 设点| (MW)")
     axes[1, 0].set_xlabel("时间 (s)")
     axes[1, 0].set_ylim(0, 2.2)
     axes[1, 0].legend(fontsize=8.5, loc="upper left")

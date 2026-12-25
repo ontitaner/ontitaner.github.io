@@ -68,6 +68,58 @@ def save(fig, name: str, tight: bool = True) -> Path:
     return path
 
 
+# ---------------------------------------------------------------------------
+# 学术风格公共样式（04~09 章配图使用）
+# 白底、宋体、细坐标轴、点状网格、低饱和配色；
+# @AI_GENERATED
+import functools  # noqa: E402
+
+A_INK = "#222222"
+A_MUTED = "#555555"
+A_POS = "#B05A5A"     # 放电 / 增出力
+A_NEG = "#3F7FA6"     # 充电 / 减出力
+A_GOOD = "#4F7A5A"    # 合格 / 接受
+A_WARN = "#C98A3E"    # 过渡 / 辅助
+A_ACCENT = "#6D5B95"  # 强调 / 对比
+A_GRID = "#999999"
+A_SERIES = [A_POS, A_WARN, A_NEG, A_ACCENT, "#7A7A7A"]
+
+ACAD_RC = {
+    "font.family": "SimSun",
+    "mathtext.fontset": "stix",
+    "axes.unicode_minus": False,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+    "axes.grid": True,
+    "grid.alpha": 0.35,
+    "grid.linestyle": ":",
+    "grid.linewidth": 0.6,
+    "grid.color": A_GRID,
+    "axes.axisbelow": True,
+    "axes.edgecolor": "#333333",
+    "axes.linewidth": 0.8,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "font.size": 9.5,
+    "axes.titlesize": 10.5,
+    "axes.labelsize": 9.5,
+    "xtick.labelsize": 8.8,
+    "ytick.labelsize": 8.8,
+    "legend.fontsize": 8.2,
+    "legend.frameon": False,
+    "savefig.facecolor": "white",
+}
+
+
+def academic(fn):
+    """让一个绘图函数在学术风格 rc 参数下执行。"""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with plt.rc_context(ACAD_RC):
+            return fn(*args, **kwargs)
+    return wrapper
+
+
 def manifest(name: str, numbers: list[float]) -> None:
     payload = {
         "_comment": "@AI_GENERATED",
@@ -75,7 +127,6 @@ def manifest(name: str, numbers: list[float]) -> None:
         "numbers": sorted(set(float(n) for n in numbers)),
         "_comment_end": "@AI_GENERATED: end",
     }
-    (IMG_DIR / f"{name}.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    with open(IMG_DIR / f"{name}.json", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
 # @AI_GENERATED: end

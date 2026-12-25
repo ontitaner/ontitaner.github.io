@@ -15,7 +15,7 @@ print(f"  t_resp = {a1.t_resp_s:.2f} s，t_leave = {a1.t_leave_s:.2f} s，t_ente
 print(f"  v = ({a1.v_mw_s:.2f} MW/s)，Δp = {a1.dp_mw:.2f} MW，P_end = {a1.p_end_mw:.2f} MW，D = {a1.depth_mw:.2f} MW")
 
 k = region_indices(a1, MAIN_RULE)
-print("[手算 4.2] A1 指标（B 区）")
+print("[手算 4.2] A1 指标（规则乙，键 B）")
 print(f"  K1 = {k['K1']:.4f}，K2 = {k['K2']:.4f}，K3 = {k['K3']:.4f}")
 print(f"  乘积型 Kp = {k['Kp']:.4f}，加权型 Kp = {kp_combine(k['K1'], k['K2'], k['K3'], 'weighted'):.4f}")
 
