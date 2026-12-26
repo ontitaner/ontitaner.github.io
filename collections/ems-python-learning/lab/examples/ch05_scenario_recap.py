@@ -1,4 +1,4 @@
-"""第 05 章 5.12 最小闭环：用 ems_lab.battery.dischargeable_energy_kwh 重跑 5.1 场景复盘。
+"""第 05b 章 5.9 最小闭环：用 ems_lab.battery.dischargeable_energy_kwh 重跑 5.1 场景复盘。
 
 输入：显示 SOC 30%，漂移 −6 点、效率 0.931、最低簇再低 2 点
 算法：逐项修正后按 (SOC − 下限) × 容量 × 效率 计算可放电量

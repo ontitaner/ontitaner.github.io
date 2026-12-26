@@ -1,4 +1,4 @@
-"""第 05 章 5.7 最小闭环：用 ems_lab 的 SOC 窗口函数重跑降额 + 滞回追踪表。
+"""第 05c 章 5.10 最小闭环：用 ems_lab 的 SOC 窗口函数重跑降额 + 滞回追踪表。
 
 输入：SOC 在 10% 附近波动的序列
 算法：soc_window_factors（降额）+ SocPermissionGate（滞回）= soc_window_limits_kw

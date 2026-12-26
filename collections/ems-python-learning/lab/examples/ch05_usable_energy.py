@@ -1,4 +1,4 @@
-"""第 05 章 5.6 最小闭环：用 ems_lab 的能量函数重跑“能量瀑布”。
+"""第 05b 章 5.6 最小闭环：用 ems_lab 的能量函数重跑“能量瀑布”。
 
 输入：额定 5016 kWh、SOH 92%、SOC 50%、窗口 5%～95%、效率 0.931
 算法：actual_capacity_kwh → dischargeable_energy_kwh / chargeable_energy_kwh

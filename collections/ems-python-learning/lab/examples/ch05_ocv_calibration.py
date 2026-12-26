@@ -1,4 +1,4 @@
-"""第 05 章 5.4 最小闭环：用 ems_lab 的 OCV 查表函数重跑三次静置的校准决策。
+"""第 05a 章 5.4 最小闭环：用 ems_lab 的 OCV 查表函数重跑三次静置的校准决策。
 
 输入：静置电压、静置时长、积分估计 SOC
 算法：静置判定 → soc_from_ocv 查表 → soc_error_from_voltage_error 求不确定度 → 门限判定

@@ -1,4 +1,4 @@
-"""第 05 章 5.5 最小闭环：用 ems_lab.battery.update_soc 重跑一次充放循环的能量账本。
+"""第 05b 章 5.5 最小闭环：用 ems_lab.battery.update_soc 重跑一次充放循环的能量账本。
 
 输入：先充 200 kW × 1 h，再放 200 kW × 1 h
 算法：update_soc（放电除效率、充电乘效率）

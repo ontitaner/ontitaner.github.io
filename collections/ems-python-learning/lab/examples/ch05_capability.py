@@ -1,4 +1,4 @@
-"""第 05 章 5.11 最小闭环：用 ems_lab 的能力模型函数重跑一上午三个时刻的瓶颈。
+"""第 05c 章 5.12 最小闭环：用 ems_lab 的能力模型函数重跑一上午三个时刻的瓶颈。
 
 输入：各时刻 SOC、BMS 直流能力、负荷
 算法：ac_limits_from_dc + soc_window_limits_kw + combine_capability

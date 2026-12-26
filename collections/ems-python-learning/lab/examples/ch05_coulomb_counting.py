@@ -1,4 +1,4 @@
-"""第 05 章 5.3 最小闭环：用 lab 里真实的 CoulombCounter 重跑正文追踪表。
+"""第 05a 章 5.3 最小闭环：用 lab 里真实的 CoulombCounter 重跑正文追踪表。
 
 输入：6 小时电流序列（放电 2 h → 静置 2 h → 充电 2 h）
 算法：CoulombCounter.update，即 SOC[k] = SOC[k-1] − I[k]·Δt / (3600·C)
