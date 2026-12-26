@@ -27,4 +27,9 @@ act = dict(sp)
 act["U2"] = 15.0
 print(f"[手算 3.3] U2 降额到 15 MW，补差后: {supplement(units(), sp, act)}")
 print(f"[手算 3.4] 下调到 -20 MW: {allocate(units(), -20.0)['setpoints']}")
+
+u2 = Unit("U2", 0.60, 10.0, q_mvar=15.0, s_mva=25.0, bms_limit_mw=18.0,
+          charge_limit_mw=15.0, temp_derate=0.9, soh=0.9)
+p_min, p_max = unit_limits(u2)
+print(f"[手算 3.1b] P-Q/BMS/温度/SOH 后 U2 窗口: [{p_min:+.1f}, {p_max:+.1f}] MW")
 # @AI_GENERATED: end

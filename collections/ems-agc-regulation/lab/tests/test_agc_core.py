@@ -21,6 +21,7 @@ from ems_lab.agc_core import (  # noqa: E402
     mileage_revenue, mode_signal, parse_i_frame, pn_per_min_to_mw_s, ramp_chain,
     ramp_step, ramp_time_s, region_indices, simulate_step, supplement, two_area_event,
     u_frame, unit_limits, validate_target, ace, arbitrage_day, month_economics,
+    pcs_active_limit_mw, pfr_delta_mw, reserve_adjusted_range, investment_metrics,
     A0_AREA_OTHER, A0_AREA_SELF, AreaModel, moving_average, soc_allocation_sim, two_area_sim,
 )
 
@@ -160,6 +161,17 @@ def test_ch03_shortfall_when_no_room():
     assert close(r["shortfall"], 10.0)
 
 
+def test_ch03_pq_bms_temp_soh_limits():
+    assert close(pcs_active_limit_mw(25.0, 15.0), 20.0)
+    assert close(pcs_active_limit_mw(25.0, 20.0), 15.0)
+    u = Unit("U1", 0.60, 10.0, q_mvar=15.0, s_mva=25.0, bms_limit_mw=18.0,
+             charge_limit_mw=15.0, temp_derate=0.9, soh=0.9)
+    p_min, p_max = unit_limits(u)
+    assert close(p_max, 16.2) and close(p_min, -13.5)
+    low = Unit("U1", 0.12, 0.0, soh=0.8)
+    assert close(unit_limits(low)[1], 3.2)   # (0.12−0.10)×50×0.8/0.25 = 3.2
+
+
 # ---------------- 04 ----------------
 def test_ch04_a1_segment():
     s = a1_segment()
@@ -202,6 +214,19 @@ def test_ch05_regions():
     assert close(a["Kp"], 1.0696, 1e-4) and close(c["K1"], 0.8) and close(c["Kp"], 0.6505, 1e-4)
     s3 = analyze_segment(simulate_step(40.0, 70.0, ramp_mw_s=3.0), 0.0, 40.0, 70.0)
     assert close(region_indices(s3, REGIONS["C"])["K1"], 1.2)
+
+
+def test_ch05_market_kp_and_price_caps():
+    assert close(REGIONS["C"].kp_max, 2.0) and close(REGIONS["C"].mileage_price_cap, 15.0)
+    fast = analyze_segment(simulate_step(40.0, 70.0, ramp_mw_s=8.0), 0.0, 40.0, 70.0)
+    assert close(region_indices(fast, REGIONS["C"])["Kp"], 2.0)
+    uncapped = clear_market([("A", 30, 3, 100), ("B", 12, 1, 100)], 50)
+    capped = clear_market([("A", 30, 3, 100), ("B", 12, 1, 100)], 50, kp_max=2.0)
+    assert close(uncapped["clearing_price"], 10.0) and uncapped["order"][0] == "A"
+    assert capped["order"] == ["B", "A"] and close(capped["clearing_price"], 12.0)
+    price_capped = clear_market([("A", 40, 1, 100), ("B", 50, 1, 100)], 150, price_cap=15.0)
+    assert close(price_capped["clearing_price"], 15.0)
+    assert close(price_capped["unit_price"]["A"], 15.0)
 
 
 # ---------------- 06 ----------------
@@ -256,6 +281,15 @@ def test_ch06_pfr_priority_at_limit():
     c.update(0, 98, 0.0, False, -100, 100)
     r = c.update(1, 98, 4.0, True, -100, 100)
     assert r["p_total"] == 100
+
+
+def test_ch06_pfr_calculation_and_reserve():
+    assert close(pfr_delta_mw(-0.07, 100.0, 1.85, 0.033, 10.0, 10.0), 4.0, 1e-6)
+    assert pfr_delta_mw(-0.02, 100.0, 5.0, 0.033) == 0.0
+    assert close(pfr_delta_mw(-0.50, 100.0, 5.0, 0.033, reserve_up_mw=4.0), 4.0)
+    assert close(pfr_delta_mw(0.07, 100.0, 1.85, 0.033, reserve_down_mw=10.0), -4.0, 1e-6)
+    r = reserve_adjusted_range(-100.0, 100.0, 4.0, 4.0)
+    assert close(r["p_min"], -96.0) and close(r["p_max"], 96.0) and r["feasible"]
 
 
 def test_ch06_state_machine():
@@ -333,6 +367,19 @@ def test_ch07b_month_economics():
     m = month_economics()
     assert close(m["net"], 251142.8, 1.0) and close(m["breakeven_price"], 3.02, 0.01)
     assert close(arbitrage_day(160, 476.634, 300) * 30, m["net"], 50.0)
+    assert close(m["annual_net"], m["net"] * 12, 1.0)
+    assert close(m["roi"], m["annual_net"] / 1.2e8, 1e-9)
+    assert close(m["payback_years"], 1.2e8 / m["annual_net"], 1e-6)
+    assert m["irr"] is not None and m["irr"] < 0
+
+
+def test_ch07b_investment_metrics_and_aux():
+    inv = investment_metrics(251142.8, 1.2e8, years=15)
+    assert close(inv["roi"], 0.02511, 1e-4) and close(inv["payback_years"], 39.82, 0.02)
+    assert inv["irr"] is not None and inv["irr"] < 0
+    # 0.3 MW 辅助用电、300 元/MWh：0.3×24×30×300 = 64 800 元/月
+    assert close(0.3 * 24 * 30 * 300, 64800.0)
+    assert close(251142.8 - 64800.0 - 100000.0, 86342.8, 1e-6)
 
 
 def test_ch07b_market_clearing():

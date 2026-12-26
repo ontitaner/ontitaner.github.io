@@ -16,13 +16,18 @@ print(f"  SOC 恢复需从电网充 {m['recovery_day']:.2f} MWh，损耗电量 {
 print("[手算 7b.2] 月度损益")
 print(f"  收入 {m['revenue']:,.0f}  折损 {m['degradation']:,.0f}  损耗 {m['loss_cost']:,.0f}  净 {m['net']:,.0f} 元")
 print(f"  盈亏平衡里程价 {m['breakeven_price']:.2f} 元/MW")
+print("[投资回报] 单靠 AGC 的毛口径")
+print(f"  年净收益 {m['annual_net']:,.0f} 元，ROI {m['roi']:.2%}，静态回收 {m['payback_years']:.1f} 年，15 年 IRR {m['irr']:.2%}")
 
-print("[手算 7b.3] 峰谷套利（160 MWh/天，谷价 300 元/MWh）")
+print("[套利比较] 峰谷套利（160 MWh/天，谷价 300 元/MWh）")
 for peak in (450, 477, 650):
     print(f"  峰价 {peak} 元/MWh → 月净 {arbitrage_day(160, peak, 300) * 30:,.0f} 元")
 
-print("[手算 7b.4] 报价出清（需求 250 MW）")
+print("[手算 7b.3] 报价出清（需求 250 MW）")
 r = clear_market([("本站", 8.0, 0.976, 100), ("火电甲", 5.0, 0.5, 100),
                   ("储能乙", 9.0, 0.95, 100), ("火电丙", 4.0, 0.35, 100)], 250)
 print(f"  排序 {r['order']}，出清价 {r['clearing_price']:.2f} 元/MW，结算单价 {r['unit_price']}")
+rc = clear_market([("主体一", 40.0, 3.0, 100), ("主体二", 12.0, 1.0, 100)], 150,
+                  kp_max=2.0, price_cap=15.0)
+print(f"  [上限校验] 排序 {rc['order']}，出清价 {rc['clearing_price']:.2f} 元/MW，结算单价 {rc['unit_price']}")
 # @AI_GENERATED: end
