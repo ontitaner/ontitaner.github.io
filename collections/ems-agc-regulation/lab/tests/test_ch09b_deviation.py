@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ems_lab.agc_core import (  # noqa: E402
     A0_AREA_OTHER, A0_AREA_SELF, PfrAgcCoordinator, Unit, accept_target, ace,
     allocate, allocate_absolute, analyze_segment, availability, circulation_mw,
-    kp_combine, month_economics, moving_average, region_indices, simulate_step,
+    k1_index, kp_combine, month_economics, moving_average, region_indices, simulate_step,
     soc_allocation_sim, two_area_event, unit_limits,
 )
 
@@ -69,6 +69,8 @@ def test_case05_soc_high_downward_capability():
     r = allocate(units, -60.0)
     assert close_both(r["shortfall"], 44.0)
     assert close_both(40.0 - (-16.0), 56.0)
+    # 82.5% 边界：四单元合计下限恰为 −60 MW
+    assert close_both(4 * unit_limits(Unit("U", 0.825, 0.0))[0], -60.0)
 
 
 def test_case06_soc_allocation_circulation():
@@ -124,4 +126,9 @@ def test_case10_zero_pause():
         tr = simulate_step(10.0, -10.0, t_end_s=40.0, zero_pause_s=pause)
         k = region_indices(analyze_segment(tr, 0.0, 10.0, -10.0))
         assert close_both(k["K1"], k1, 0.005) and close_both(k["Kp"], kp, 0.0005)
+    # 2 s 停顿下 8 / 16 / 22 MW 过零步长的 K1（08 章表）
+    for dp, expected in ((8.0, 0.72), (16.0, 0.9333), (22.0, 1.0)):
+        internal = dp - 2.0
+        k = k1_index(internal / (internal / 2.0 + 2.0))
+        assert close_both(k, expected, 0.001)
 # @AI_GENERATED: end
