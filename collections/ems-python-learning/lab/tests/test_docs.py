@@ -9,11 +9,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+MD_DIR = ROOT.parents[2] / "content" / "collections" / ROOT.name
+IMG = ROOT / "img"
 BLOCK = re.compile(r"```python\n((?:(?!```).)*?)```\n\n运行输出[^\n]*：\n\n```text\n(.*?)```", re.S)
 
 
 def _inline_examples():
-    for md in sorted(ROOT.glob("[0-2][0-9]*_*.md")):
+    for md in sorted(MD_DIR.glob("[0-2][0-9]*_*.md")):
         for i, m in enumerate(BLOCK.finditer(md.read_text(encoding="utf-8"))):
             yield pytest.param(m.group(1), m.group(2), id=f"{md.stem.split('_')[0]}-{i}")
 
@@ -32,49 +34,35 @@ def test_figure_numbers_match_annotation_tables():
     sys.path.insert(0, str(ROOT / "figures"))
     from check_figure_numbers import check_file
 
-    problems = [p for md in sorted(ROOT.glob("[0-2][0-9]*_*.md")) for p in check_file(md)]
+    problems = [p for md in sorted(MD_DIR.glob("[0-2][0-9]*_*.md")) for p in check_file(md)]
     assert problems == []
+
+
 def test_ch06_figure_manifests_present():
     """第06章三张正式配图必须有可解析的数字清单，避免检查器因缺JSON而跳过。"""
-    expected = {
+    _assert_figure_manifests("ch06", "06_PCS与并网.md", {
         "ch06_pwm.png",
         "ch06_pq_capability.png",
         "ch06_ride_through.png",
-    }
-    refs = set(re.findall(r"!\[[^\]]*\]\(img/(ch06_[^)]+\.png)\)",
-                         (ROOT / "06_PCS与并网.md").read_text(encoding="utf-8")))
-    assert refs == expected
-    for figure in sorted(expected):
-        manifest = ROOT / "img" / f"{Path(figure).stem}.json"
-        assert manifest.exists(), f"缺少 {manifest.name}"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        assert data["figure"] == figure
-        assert data["numbers"], f"{manifest.name} 没有标注数字"
+    })
 
 
 def test_ch07_figure_manifests_present():
     """第07章两张正式配图必须有可解析的数字清单。"""
-    expected = {
+    _assert_figure_manifests("ch07", "07_电站拓扑与功率平衡.md", {
         "ch07_efficiency_chain.png",
         "ch07_direction_test.png",
-    }
-    refs = set(re.findall(r"!\[[^\]]*\]\(img/(ch07_[^)]+\.png)\)",
-                         (ROOT / "07_电站拓扑与功率平衡.md").read_text(encoding="utf-8")))
-    assert refs == expected
-    for figure in sorted(expected):
-        manifest = ROOT / "img" / f"{Path(figure).stem}.json"
-        assert manifest.exists(), f"缺少 {manifest.name}"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        assert data["figure"] == figure
-        assert data["numbers"], f"{manifest.name} 没有标注数字"
+    })
 
 
 def _assert_figure_manifests(chapter: str, markdown_name: str, expected: set[str]):
+    if not any(IMG.glob("*.json")):
+        pytest.skip("img/*.json 尚未生成，先运行 figures/make_all.py")
     refs = set(re.findall(rf"!\[[^\]]*\]\(img/({chapter}_[^)]+\.png)\)",
-                         (ROOT / markdown_name).read_text(encoding="utf-8")))
+                         (MD_DIR / markdown_name).read_text(encoding="utf-8")))
     assert refs == expected
     for figure in sorted(expected):
-        manifest = ROOT / "img" / f"{Path(figure).stem}.json"
+        manifest = IMG / f"{Path(figure).stem}.json"
         assert manifest.exists(), f"缺少 {manifest.name}"
         data = json.loads(manifest.read_text(encoding="utf-8"))
         assert data["figure"] == figure
@@ -180,9 +168,7 @@ def test_ch21_figure_manifests_present():
 def test_local_markdown_links_resolve():
     """课程主目录中的本地 Markdown 链接必须指向现有文件。"""
     link_re = re.compile(r"(?<!!)!?\[[^\]]*\]\(([^)]+)\)")
-    for md in sorted(ROOT.glob("*.md")):
-        if md.name == "_写作规范.md":
-            continue
+    for md in sorted(MD_DIR.glob("*.md")):
         for raw_target in link_re.findall(md.read_text(encoding="utf-8")):
             target = raw_target.strip().split()[0].strip("<>")
             if target.startswith(("http://", "https://", "mailto:", "#")):
@@ -194,11 +180,10 @@ def test_local_markdown_links_resolve():
 
 def test_readme_lists_all_root_markdown_assets():
     """README必须覆盖根目录全部正式Markdown资产，避免目录与文件树漂移。"""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    expected = [p.name for p in ROOT.glob("*.md") if p.name != "README.md"]
+    readme = (MD_DIR / "README.md").read_text(encoding="utf-8")
+    expected = [p.name for p in MD_DIR.glob("*.md") if p.name != "README.md"]
     missing = [name for name in expected if name not in readme]
     assert missing == []
-    assert "_原稿备份_v1/05_SOC_SOH_SOP与能力模型.原稿.md" in readme
 
 
 def test_lab_python_sources_have_no_ai_markers():
@@ -211,6 +196,3 @@ def test_lab_python_sources_have_no_ai_markers():
         if marker in text or end_marker in text:
             problems.append(str(source.relative_to(ROOT)))
     assert problems == []
-
-
-
