@@ -2,7 +2,8 @@
 """02 章配图。
 
 ch02_pi_convergence ：V1 逐拍（电压、P 项 / I 项 / Q_cmd）+ (g_p, g_i) 稳定域与最大根模等值线 + 不同短路容量的响应。
-ch02_deadband_compare：积分饱和三种方案（电压、无功、积分项）。
+ch02_anti_windup    ：积分饱和三种方案（电压、无功、积分项）。
+ch02_control_loop   ：定电压 PI 控制框图（测量、死区、PI、限幅与抗饱和、P-Q 能力、设备与电网）。
 ch02_pq_capability  ：P-Q 能力圆（50/55 MVA）与三种优先策略。
 """
 from __future__ import annotations
@@ -104,8 +105,78 @@ def fig_windup():
     axes[2].set_xlabel("拍 k（Ts = 1 s）")
     for a in axes:
         a.axvspan(0, 20, color=C_DIS, alpha=0.05)
-    manifest("ch02_deadband_compare", nums)
-    save(fig, "ch02_deadband_compare")
+    manifest("ch02_anti_windup", nums)
+    save(fig, "ch02_anti_windup")
+
+
+def fig_control_loop():
+    from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
+
+    fig, ax = plt.subplots(figsize=(14.5, 6.2))
+    ax.set_xlim(0, 14.5)
+    ax.set_ylim(0, 6.2)
+    ax.axis("off")
+
+    def box(x, y, w, h, text, fc="#eef4fa", ec=C_U, fs=9.5):
+        p = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08,rounding_size=0.12",
+                           linewidth=1.4, edgecolor=ec, facecolor=fc)
+        ax.add_patch(p)
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, color="#1b263b")
+
+    def arrow(x1, y1, x2, y2, text="", color=C_U, ls="-", rad=0.0, fs=8.5, tx=0, ty=0):
+        a = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=13,
+                            linewidth=1.4, color=color, linestyle=ls,
+                            connectionstyle=f"arc3,rad={rad}")
+        ax.add_patch(a)
+        if text:
+            mx, my = (x1 + x2) / 2 + tx, (y1 + y2) / 2 + ty
+            ax.text(mx, my, text, ha="center", va="center", fontsize=fs, color=color,
+                    bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.92))
+
+    ax.text(7.25, 6.0, "定电压 PI 闭环：从电压偏差到设备无功，再到并网点电压", ha="center", va="center",
+            fontsize=13, color="#1b263b", fontweight="bold")
+
+    # 主回路
+    box(0.3, 3.95, 1.45, 0.95, "主站目标\n$U_{target}$", fc="#fff4e6", ec=C_ACC)
+    ax.add_patch(Circle((2.35, 4.425), 0.28, facecolor="white", edgecolor=C_U, lw=1.4))
+    ax.text(2.35, 4.425, "−", fontsize=16, ha="center", va="center")
+    ax.text(2.35, 5.08, "e = U_target − U_meas", fontsize=8.5, ha="center", color=C_U,
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none"))
+    box(3.05, 3.95, 1.35, 0.95, "死区 f(e)\n平移型", fc="#eef4fa")
+    box(4.85, 3.95, 1.95, 0.95, "PI 控制器\n$K_p e + \\int K_i e\\,dt$", fc="#e8f5ee", ec=C_OK)
+    box(7.25, 3.95, 1.9, 0.95, "限幅\n$[Q_{min}, Q_{max}]$", fc="#e8f5ee", ec=C_OK)
+    box(9.6, 3.95, 1.95, 0.95, "分配与下发\nSVG / PCS / 电抗器 / 分接头", fc="#f3e8ff", ec=C_PURPLE, fs=8.8)
+    box(12.0, 3.95, 2.05, 0.95, "电网与并网点\nΔU ≈ s·ΔQ，s ≈ 1/S_sc", fc="#eef4fa")
+
+    arrow(1.75, 4.425, 2.07, 4.425)
+    arrow(2.63, 4.425, 3.05, 4.425)
+    arrow(4.4, 4.425, 4.85, 4.425)
+    arrow(6.8, 4.425, 7.25, 4.425)
+    arrow(9.15, 4.425, 9.6, 4.425)
+    arrow(11.55, 4.425, 12.0, 4.425)
+
+    # 反馈与扰动
+    arrow(13.0, 3.95, 13.0, 1.35, "并网点电压", color=C_DIS, tx=0.85, ty=0.0)
+    arrow(13.0, 1.35, 2.35, 1.35, "电压测量 U_meas（含 PT、滤波与一拍延时）", color=C_DIS, ty=0.25)
+    arrow(2.35, 1.35, 2.35, 4.14, "", color=C_DIS)
+    ax.annotate("电网电压波动 / 有功变化", xy=(12.35, 3.9), xytext=(12.35, 2.55),
+                ha="center", va="center", fontsize=8.3, color=C_GRID,
+                arrowprops=dict(arrowstyle="->", color=C_GRID, ls="--", lw=1.2))
+
+    # 抗饱和支路
+    box(4.95, 2.45, 2.45, 0.7, "抗饱和：Kb·(Q_cmd − Q_raw)\n把积分项拉回限值附近", fc="#fff5f5", ec=C_LIMIT, fs=8.1)
+    arrow(7.45, 3.9, 7.05, 3.15, "", color=C_LIMIT, ls=":")
+    arrow(5.45, 3.15, 5.8, 3.9, "", color=C_LIMIT, ls=":")
+
+    # 限值来源
+    box(7.75, 2.45, 2.55, 0.7, "实时 P-Q 能力\n$Q_{max} = \\sqrt{S^2 - P^2}$", fc="#fff8db", ec=C_ACC, fs=8.4)
+    arrow(9.0, 3.15, 9.0, 3.9, "", color=C_ACC, ls="--")
+
+    # 说明
+    ax.text(0.35, 0.45, "读图：先看上方主回路，再看下方反馈支路；死区决定“多小不动”，PI 决定“怎么追”，"
+                      "限幅与抗饱和决定“追不到时怎么办”。", fontsize=9, color="#495057", ha="left", va="center")
+    manifest("ch02_control_loop", [0.0])
+    save(fig, "ch02_control_loop")
 
 
 def fig_pq():
@@ -149,6 +220,7 @@ def main():
     print("[ch02_pi]")
     fig_pi()
     fig_windup()
+    fig_control_loop()
     fig_pq()
 
 
