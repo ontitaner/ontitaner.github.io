@@ -1,5 +1,5 @@
 # @AI_GENERATED
-"""第 02 章一致性测试：VSG 摇摆方程与 Q-V 下垂，锚定正文 02.5 手算。"""
+"""第 03 章一致性测试：VSG 摇摆方程与 Q-V 下垂，锚定正文 03.5 手算。"""
 from __future__ import annotations
 
 import pytest

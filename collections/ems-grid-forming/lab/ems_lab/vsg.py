@@ -1,11 +1,14 @@
 # @AI_GENERATED
-"""第 02 章核心模块：VSG 虚拟同步机——J/D/V_ref 三参数的离散化摇摆方程。
+"""第 03 章核心模块：VSG 虚拟同步机——J/D/V_ref 三参数的离散化摇摆方程。
 
-参数与约定对齐章节 02.x 手算与 00.6 约定：
+参数与约定对齐章节 03.2–03.5 手算与 00.6 约定：
 - J：虚拟惯量系数（秒），摇摆方程写成 J·dω/dt = P_ref − P − D·(ω − 1)，
-  其中 ω、P 均为标幺值。
+  其中 ω、P 均为标幺值。J 是摇摆方程的惯量系数（秒），不是转动惯量 kg·m²；
+  与传统同步机惯量时间常数 H 的关系为 J = 2H（标幺化约定）。本课程教学值
+  J=4 s 对应 H=2 s；主线 J_vsg=13.333 s 对应 H≈6.667 s。
 - D：阻尼系数（pu）。
-- P_ref：有功参考（pu），基准 S_n = 50 MVA。
+- P_ref：有功参考（pu），基准 S_n = 50 MVA。构网型仍接收 P_ref/Q_ref 调度指令，
+  J/D/V_ref 是在此基础上叠加的自建电压/惯量/下垂参数，并非取消 P_ref。
 - ω：VSG 自建角频率（pu），额定 = 1.0。
 - dt：离散步长（秒）。
 - V_ref / k_q / Q_ref：Q-V 下垂参数，V = V_ref − k_q·(Q − Q_ref)。
@@ -19,10 +22,10 @@ from dataclasses import dataclass
 
 @dataclass
 class VSGConfig:
-    """VSG 三参数 + 下垂参数（教学示例默认值，对齐正文手算）。"""
+    """VSG 早期教学示例参数（对齐 03 章手算；主线参数见 00.5 连续性卡）。"""
 
-    J: float = 4.0        # 虚拟惯量（秒）
-    D: float = 20.0       # 阻尼（pu）
+    J: float = 4.0        # 虚拟惯量系数（秒），对应 H=2 s
+    D: float = 20.0       # 阻尼（pu，折算 δ=5%）
     p_ref: float = 0.5    # 有功参考（pu）
     v_ref: float = 1.0    # 电压参考（pu）
     k_q: float = 0.05     # Q-V 下垂斜率（pu/pu）
@@ -57,6 +60,6 @@ def rocof_hz(p_e: float, p_ref: float, J: float, f_n: float = 50.0) -> float:
 
 
 def q_v_droop(q: float, cfg: VSGConfig) -> float:
-    """Q-V 下垂：V = v_ref − k_q·(q − q_ref)。"""
+    """Q-V 下垂：V = V_ref − k_q·(Q − Q_ref)。"""
     return cfg.v_ref - cfg.k_q * (q - cfg.q_ref)
 # @AI_GENERATED: end

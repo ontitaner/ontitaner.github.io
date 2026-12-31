@@ -1,22 +1,23 @@
 # @AI_GENERATED
-"""第 08 章核心模块：构网型考核与结算——惯量/阻尼拆分计量 + 结算。
+"""第 13 章核心模块：构网型考核与结算——惯量/阻尼拆分计量 + 结算。
 
-约定（对齐 02.x / 03.x / 08.x 手算，主线 50 MW/100 MWh、S_n=50 MVA）：
+约定（对齐 03.3 / 13.1–13.6 手算，主线 50 MW/100 MWh、S_n=50 MVA）：
 - VSG 摇摆方程 J·dω/dt = P_ref − P_e − D·(ω−1) 拆成两项：
   惯量项 P_inertia = J·|RoCoF|/f_n（瞬时顶，只在频率变化时出现）
   阻尼项 P_droop  = D·|Δf|/f_n   （持续供，随频偏持续存在）
-- 一次频率跌落事件（08.x 教学示例）：频率 0.6 Hz 以 RoCoF=0.25 Hz/s 跌下，
+- 一次频率跌落事件（13.3 教学示例）：频率 0.6 Hz 以 RoCoF=0.25 Hz/s 跌下，
   跌落段 Δt_drop = Δf/RoCoF = 2.4 s，之后稳定在 Δf=0.6 Hz 持续 T_hold=30 s。
 - 惯量支撑电量（MW·s）：W_inertia = J·Δf·S_n/f_n，与 RoCoF、持续时长无关。
 - 阻尼电量（MW·s）：W_droop = D·S_n/f_n · [Δf²/(2·RoCoF) + Δf·T_hold]。
 - 结算口径：惯量按「容量」结算（元/惯量秒 × J_vsg），阻尼按「电量」结算（元/MWh × W）。
 
-教学示例默认值（对齐 08.x 手算；内部取精确分数 40/3、100/3 使结算金额干净）：
+教学示例默认值（对齐 13.3–13.7 手算；内部取精确分数 40/3、100/3 使结算金额干净）：
 - 惯量：J_vsg=40/3≈13.333 s、RoCoF=0.25、Δf=0.6 → P_inertia=3.333 MW、W_inertia=8 MW·s。
 - 阻尼：D=100/3≈33.333 pu（δ=3%）、Δf=0.6、T_hold=30 s → 稳定段 20 MW、
   W_droop=24+600=624 MW·s=0.1733 MWh。
-- 结算：c_inertia=300 元/惯量秒 → 4000 元；c_energy=360 元/MWh → 62.4 元。
-- 考核：完成率阈值 60%；反向加倍、完成率不足按缺额计费。
+- 结算单价（纯属虚构教学示例，不代表任何真实市场行情）：
+  c_inertia=300 元/惯量秒 → 4000 元；c_energy=360 元/MWh → 62.4 元。
+- 考核：完成率阈值 60%（虚构教学阈值）；反向加倍、完成率不足按缺额计费。
 """
 from __future__ import annotations
 
@@ -25,18 +26,18 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class SettlementConfig:
-    """构网型考核与结算参数（教学示例值，非整定值）。"""
+    """构网型考核与结算参数（教学示例值，价格/阈值均为虚构，非整定值）。"""
 
     sn_mva: float = 50.0        # 站级基准容量（MVA）
     f_n: float = 50.0           # 额定频率（Hz）
-    j_vsg: float = 40.0 / 3.0   # 本站虚拟惯量（精确 40/3≈13.333 s，03 章取三位小数）
+    j_vsg: float = 40.0 / 3.0   # 本站虚拟惯量（精确 40/3≈13.333 s，04 章取三位小数）
     d: float = 100.0 / 3.0      # 阻尼（精确 100/3≈33.333 pu，δ=3%）
     df_hz: float = 0.6          # 事件频偏幅值（Hz，正数）
     rocof_hz: float = 0.25      # 跌落阶段 RoCoF（Hz/s）
     t_hold_s: float = 30.0      # 稳定阶段持续时长（s）
-    c_inertia: float = 300.0    # 惯量容量单价（元/惯量秒）
-    c_energy: float = 360.0     # 电量单价（元/MWh）
-    completion_min: float = 0.6 # 完成率下限（60%）
+    c_inertia: float = 300.0    # 惯量容量单价（元/惯量秒，虚构教学值）
+    c_energy: float = 360.0     # 电量单价（元/MWh，虚构教学值）
+    completion_min: float = 0.6 # 完成率下限（60%，虚构教学阈值）
 
     def __post_init__(self):
         if self.sn_mva <= 0 or self.f_n <= 0:
@@ -120,7 +121,10 @@ def assess(w_theory_mws: float, w_actual_mws: float,
 
 def penalty_fee(w_theory_mws: float, w_actual_mws: float,
                 cfg: SettlementConfig | None = None) -> float:
-    """考核费用（元）：反向加倍；完成率不足按缺额电量 × 单价计；通过为 0。"""
+    """考核费用（元）：反向加倍；完成率不足按缺额电量 × 单价计；通过为 0。
+
+    单价与完成率阈值均为虚构教学值，仅用于演示口径，不代表真实结算规则。
+    """
     c = cfg or SettlementConfig()
     verdict = assess(w_theory_mws, w_actual_mws, c.completion_min)
     if verdict == "reverse":
@@ -132,13 +136,13 @@ def penalty_fee(w_theory_mws: float, w_actual_mws: float,
 
 
 def settle_inertia(cfg: SettlementConfig | None = None) -> float:
-    """惯量按「容量」结算（元）= c_inertia × J_vsg。"""
+    """惯量按「容量」结算（元）= c_inertia × J_vsg（教学虚构单价）。"""
     c = cfg or SettlementConfig()
     return c.c_inertia * c.j_vsg
 
 
 def settle_droop(cfg: SettlementConfig | None = None) -> float:
-    """阻尼/一次调频按「电量」结算（元）= c_energy × W_droop(MWh)。"""
+    """阻尼/一次调频按「电量」结算（元）= c_energy × W_droop(MWh)（教学虚构单价）。"""
     c = cfg or SettlementConfig()
     return c.c_energy * mws_to_mwh(droop_energy_mws(c))
 

@@ -1,26 +1,28 @@
 # @AI_GENERATED
-"""第 07 章核心模块：构网型并网测试与验收。
+"""第 12 章核心模块：构网型并网测试与验收。
 
-验收 = 把第 06 章状态机的每一次迁移，落成可判定的试验项，并给每项试验配上
-跨设备时标对齐的证据链。本模块不重复定义前序公式，只复用 03/05 章纯函数做
+验收 = 把第 10/11 章状态机的每一次迁移，落成可判定的试验项，并给每项试验配上
+跨设备时标对齐的证据链。本模块不重复定义前序公式，只复用 04/05/07/09 章纯函数做
 「验收指标计算 + 合格判定 + 证据链」三层封装。
 
-五项验收（对齐 02/03/05/06 手算）：
-1. 惯量响应：制造功率缺口 ΔP → 测 RoCoF → 反推等效惯量 J_eq = f_n·ΔP/RoCoF，
-   判定 J_eq ≥ 合同要求（03.2 的 20 s）。
+五项验收（对齐 04/05/07/09 章手算）：
+1. 惯量响应：制造功率缺口 ΔP → 测 RoCoF → 反推系统等效惯量 J_eq = f_n·ΔP/RoCoF，
+   判定 J_eq ≥ 合同要求（04.2 的 20 s）；再反推本站贡献 J_station = J_eq − J_sys0，
+   与配置 J_config 对比。注意系统总惯量合格 ≠ 本站贡献达标（J_sys0 本身存在不确定性）。
 2. 一次调频：频率阶跃 Δf → 构网无死区增发 ΔP = −D·Δf/f_n，与传统死区对比。
 3. 并网冲击：预同步后 ΔV/Δθ → 冲击电流 I = ΔV/X_s、I = V·Δθ/X_s，判定 ≤ I_max。
-4. 黑启动带载：每批无功阶跃 ΔQ → 电压跌落 ΔV = ΔQ·X_s，判定 ≤ ΔV_max。
+4. 黑启动带载：每批无功阶跃 ΔQ → 电压跌落 ΔV ≈ ΔQ·X_s，判定 ≤ ΔV_bs_max。
 5. 证据链：跨设备（调度/EMS/PCS 录波）同一事件时标对齐，判定偏差 ≤ 阈值。
 
 教学示例默认值（主线 50 MW/100 MWh、S_n=50 MVA、SCR≈1.8）：
 - 惯量：ΔP=0.1 pu、改造后 RoCoF=0.25 Hz/s → J_eq=20 s（≥ 合同 20 s 达标）；
   改造前 RoCoF=0.75 Hz/s → J_eq≈6.667 s（不达标）。
+  本站贡献：J_sys0=6.667 s、J_config=13.333 s → 20−6.667≈13.333 s 达标（边界）。
 - 一次调频：Δf=−0.6 Hz、D=33.333 pu（δ=3%）→ 增发 0.4 pu=20 MW；
   传统死区 ±0.06 Hz 仅 0.36 pu=18 MW；Δf=−0.04 Hz 死区内传统为 0。
-- 并网冲击：Δθ=0.01 rad、ΔV=0.01 pu、X_s=0.1 → 各 0.1 pu（= I_max 达标）；
-  未预同步 Δθ=0.1 rad → 1.0 pu（越限）；幅值差 0.02 pu → 0.2 pu（越限）。
-- 黑启动：ΔV_max=0.05 pu、X_s=0.1 → 单次最大无功阶跃 0.5 pu；
+- 并网冲击：Δθ_sync=0.01 rad、ΔV=0.01 pu、X_s=0.1 → 各 0.1 pu（= I_max 达标）；
+  未预同步 Δθ_sync=0.1 rad → 1.0 pu（越限）；幅值差 0.02 pu → 0.2 pu（越限）。
+- 黑启动：ΔV_bs_max=0.05 pu、X_s=0.1 → 单次最大无功阶跃 0.5 pu；
   一次带 0.6 pu → 跌落 0.06 pu（越限）。
 - 证据链：跨设备时钟偏差 ≤ 10 ms 达标。
 """
@@ -44,15 +46,17 @@ from .inertia import (
 class AcceptanceCriteria:
     """构网型并网验收判据（教学示例，非整定值）。"""
 
-    delta_p_pu: float = 0.1        # 惯量试验功率缺口（0.1 pu = 5 MW）
-    j_eq_req_s: float = 20.0       # 合同要求等效惯量（03.2 总 20 s）
+    delta_p_pu: float = 0.1        # 惯量试验功率缺口（0.1 pu = 5 MW，基准 S_n=50 MVA）
+    j_eq_req_s: float = 20.0       # 合同要求系统等效惯量（04.2 总 20 s）
+    j_sys0_s: float = 6.667        # 系统原有等效惯量（约 6.667 s，用于反推本站贡献）
+    j_config_s: float = 13.333     # 本站配置虚拟惯量 J_vsg（约 13.333 s）
     pfr_df_hz: float = -0.6        # 一次调频试验频率阶跃（负 = 跌落）
     pfr_d: float = 33.333          # 一次调频试验 D（δ=3%）
     pfr_db_hz: float = 0.06        # 传统一次调频死区
     pfr_tol_pu: float = 0.02       # 一次调频允许偏差（pu）
     i_max: float = 0.1             # 允许最大并网冲击电流（pu）
     xs: float = 0.1                # 设备侧等值感抗（pu）
-    dv_max: float = 0.05           # 黑启动允许最大电压跌落（pu）
+    dv_bs_max: float = 0.05        # 黑启动允许最大电压跌落（pu）
     ts_bias_max_ms: float = 10.0   # 证据链时钟偏差上限（ms）
 
 
@@ -70,16 +74,39 @@ def measure_rocof_hz(df_hz: float, dt_s: float) -> float:
 
 def inertia_acceptance(delta_p_pu: float, rocof_hz: float,
                        criteria: AcceptanceCriteria | None = None) -> tuple[bool, float]:
-    """惯量响应验收：反推等效惯量 J_eq = f_n·ΔP/RoCoF，判定 J_eq ≥ 合同要求。
+    """系统总惯量验收：反推等效惯量 J_eq = f_n·ΔP/RoCoF，判定 J_eq ≥ 合同要求。
 
     返回 (是否合格, J_eq)。改造后 RoCoF=0.25 → J_eq=20 s 达标；
     改造前 RoCoF=0.75 → J_eq≈6.667 s 不达标。
+    注意：这里判的是「系统总等效惯量」，不是「本站贡献」；本站贡献见
+    station_inertia_acceptance。
     """
     crit = criteria or AcceptanceCriteria()
     if rocof_hz == 0:
         raise ValueError("RoCoF 不能为 0（无法反求惯量）")
     j_eq = system_inertia_s(delta_p_pu, rocof_hz)
     return j_eq >= crit.j_eq_req_s, j_eq
+
+
+def station_inertia_s(j_eq_total_s: float, j_sys0_s: float) -> float:
+    """本站贡献惯量：J_station = J_eq_total − J_sys0（s）。
+
+    J_sys0 为系统原有惯量（网侧估计值，存在不确定性）；同一 J_eq_total 下，
+    J_sys0 的估计误差会直接进入 J_station。
+    """
+    return j_eq_total_s - j_sys0_s
+
+
+def station_inertia_acceptance(j_eq_total_s: float,
+                               criteria: AcceptanceCriteria | None = None) -> tuple[bool, float]:
+    """本站贡献惯量验收：J_station = J_eq_total − J_sys0 ≥ J_config？
+
+    返回 (是否合格, J_station)。J_eq=20 s、J_sys0=6.667 s → J_station≈13.333 s
+    等于配置 13.333 s（边界达标）；J_eq=10 s → 3.333 s 不达标。
+    """
+    crit = criteria or AcceptanceCriteria()
+    j_station = station_inertia_s(j_eq_total_s, crit.j_sys0_s)
+    return j_station >= crit.j_config_s - 1e-9, j_station
 
 
 # ---------- 试验 2：一次调频 ----------
@@ -107,7 +134,10 @@ def pfr_acceptance(df_hz: float, D: float, expected_pu: float,
 # ---------- 试验 3：并网冲击 ----------
 
 def inrush_components(dv_pu: float, dtheta_rad: float, v: float = 1.0, xs: float = 0.1) -> tuple[float, float]:
-    """并网冲击两分量：(幅值差冲击 I_amp, 相位差冲击 I_ph)（pu）。"""
+    """并网冲击两分量：(幅值差冲击 I_amp, 相位差冲击 I_ph)（pu）。
+
+    一阶/小信号近似：I_amp ≈ ΔV/X_s，I_ph ≈ V·Δθ_sync/X_s（sinΔθ_sync≈Δθ_sync）。
+    """
     return inrush_from_amplitude(dv_pu, xs), inrush_from_phase(dtheta_rad, v, xs)
 
 
@@ -119,14 +149,14 @@ def inrush_pass(i_pu: float, i_max: float = 0.1) -> bool:
 # ---------- 试验 4：黑启动带载 ----------
 
 def blackstart_acceptance(dq_pu: float, criteria: AcceptanceCriteria | None = None) -> tuple[bool, float]:
-    """黑启动带载验收：单次无功阶跃 ΔQ 的电压跌落 ΔV = ΔQ·X_s ≤ ΔV_max？
+    """黑启动带载验收：单次无功阶跃 ΔQ 的电压跌落 ΔV ≈ ΔQ·X_s ≤ ΔV_bs_max？
 
-    返回 (是否合格, ΔV)。ΔV_max=0.05、X_s=0.1 → 单次最大 0.5 pu；
+    返回 (是否合格, ΔV)。ΔV_bs_max=0.05、X_s=0.1 → 单次最大 0.5 pu；
     一次带 0.6 pu → 0.06 pu 越限。
     """
     crit = criteria or AcceptanceCriteria()
     dv = voltage_drop_pu(dq_pu, crit.xs)
-    return dv <= crit.dv_max, dv
+    return dv <= crit.dv_bs_max, dv
 
 
 # ---------- 试验 5：证据链时标对齐 ----------

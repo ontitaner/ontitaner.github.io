@@ -1,16 +1,22 @@
 # @AI_GENERATED
-"""第 09 章核心模块：验收失败根因诊断。
+"""第 14 章核心模块：验收失败根因诊断。
 
 诊断 = 从验收/结算的「结果值」反推「原因值」，与配置对表，定位三类根因：
-1. 配置错误（伪失败）：参数误设、出力方向接反 —— 改配置/对时即过。
-2. 能力不足（真失败）：SOC 不足、J/D 整定本身偏小 —— 需补容量/重新整定。
-3. 量测污染（数据问题）：时钟未对时、RoCoF 窗口混扰动 —— 需挑干净窗口重测。
+1. 配置错误（伪失败）：参数误设/定值未生效、出力方向接反 —— 核对生效值并更正后复测。
+2. 能力不足（真失败，需核验确认）：SOC/可用能量受限、J/D 整定本身偏小 —— 需补容量/重新整定。
+3. 量测污染（数据问题）：时钟未对时、RoCoF 窗口混扰动 —— 需对时并挑干净窗口重测。
 
-反推对表（对齐 07/08 手算，主线 50 MW/100 MWh、S_n=50 MVA、f_n=50 Hz）：
+重要边界：SOC 低于门槛只是「优先嫌疑项」，不是唯一证据。判为 SOC 不足之前，
+必须核验 SOC 量测准确性与可用能量（含放电深度/限功率）、SOC 门槛与闭锁逻辑、
+控制使能状态、实际 J/D 是否生效，以及 J_sys0 估计误差；诊断结论最终要回到
+整改闭环（配置核对 → 量测/录波核验 → 参数/能力处置 → 复测归档）。
+
+反推对表（对齐 12/13 章手算，主线 50 MW/100 MWh、S_n=50 MVA、f_n=50 Hz）：
 - 一次调频：实测 ΔP → 反推 D = ΔP·f_n/|Δf|；配置 D=33.333（δ=3%）；
-  实测 0.3 pu → D=25（δ=4%）≠ 配置 → 根因「参数误设」。
+  实测 0.3 pu → D=25（δ=4%）≠ 配置 → 优先指向「配置/生效值不符」（仍需核验限幅与量测）。
 - 惯量：J_eq_total → 本站贡献 J_station = J_eq_total − J_sys0；
-  J_eq=10 s → 3.333 s ≪ 配置 13.333 s，SOC=40% < 50% → 根因「SOC 不足」。
+  J_eq=10 s → 3.333 s ≪ 配置 13.333 s，SOC=40% < 50% → 优先怀疑「SOC 不足」，
+  仍需按整改闭环逐项核验，不能仅凭 SOC 数值定案。
 - 结算方向：期望增发 +0.4 pu、实测 −0.4 pu → 根因「出力方向接反」。
 - 证据链：最大偏差 15 ms > 10 ms → 根因「时钟未对时」。
 """
@@ -31,7 +37,7 @@ class DiagnosisCriteria:
     d_config: float = 33.333    # 配置 D（δ=3%）
     df_hz: float = -0.6         # 试验频率阶跃（负 = 跌落）
     expected_pu: float = 0.4    # 一次调频期望增发（= D·|Δf|/f_n）
-    j_eq_req_s: float = 20.0    # 合同要求等效惯量（03.2 总 20 s）
+    j_eq_req_s: float = 20.0    # 合同要求等效惯量（04.2 总 20 s）
     j_sys0_s: float = 6.667     # 系统原有惯量（50×0.1/0.75 ≈ 6.667 s）
     j_config_s: float = 13.333  # 配置 J_vsg（40/3 s）
     soc_min: float = 0.50       # 惯量支撑最低 SOC（门槛）
@@ -54,6 +60,7 @@ def back_calc_station_J(j_eq_total_s: float, j_sys0_s: float) -> float:
     """由系统总等效惯量反推本站贡献：J_station = J_eq_total − J_sys0。
 
     J_eq=10 s、J_sys0=6.667 s → 3.333 s（≪ 配置 13.333 s）。
+    J_sys0 是网侧估计值，存在不确定性；反推结论应结合 J_sys0 敏感度复核。
     """
     return j_eq_total_s - j_sys0_s
 
@@ -82,10 +89,14 @@ def diagnose_inertia_failure(j_eq_total_s: float, j_eq_req_s: float, j_sys0_s: f
     """惯量响应验收失败根因诊断。
 
     - 达标：J_eq_total ≥ J_eq_req → 'pass'；
-    - 反推本站贡献 J_station = J_eq_total − J_sys0，再逐层定位：
-      - SOC < soc_min → 'soc_low'（SOC 不足，支撑打折）；
-      - J_station < J_config → 'underperformed'（配置了没发挥，量测污染嫌疑）；
+    - 否则反推本站贡献 J_station = J_eq_total − J_sys0，再逐层给出优先级：
+      - SOC < soc_min → 'soc_low'（优先嫌疑：SOC 不足可能限制惯量支撑）；
+      - J_station < J_config → 'underperformed'（配置了没发挥，量测污染/限幅/控制使能嫌疑）；
       - 否则 → 'param_j_low'（J 整定本身偏小）。
+
+    注意：'soc_low' 只是诊断树的第一优先级嫌疑，不代表已定案。必须复核 SOC 量测与
+    可用能量、SOC 门槛/闭锁逻辑、控制使能、实际 J/D 是否生效，以及 J_sys0 估计误差；
+    复核后再进入整改与复测闭环。
     """
     if j_eq_total_s >= j_eq_req_s:
         return "pass"
