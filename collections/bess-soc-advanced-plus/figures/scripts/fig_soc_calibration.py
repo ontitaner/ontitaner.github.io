@@ -10,13 +10,10 @@ from _figstyle import C_CHG, C_DIS, C_GRID, C_OK, C_LIMIT, IMG_DIR, plt, save
 def main():
     np.random.seed(42)
     fig = plt.figure(figsize=(14, 13))
-    gs = fig.add_gridspec(3, 1, hspace=0.28, height_ratios=[0.8, 1.2, 1.0])
+    gs = fig.add_gridspec(3, 1, hspace=0.10, height_ratios=[0.8, 1.2, 1.0])
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1])
     ax3 = fig.add_subplot(gs[2])
-    fig.suptitle("SOC 校准与重置：满充校准对开环漂移的切断效应",
-                 fontsize=13, y=0.98)
-
     total_h = 48
     dt = 60.0
     t = np.arange(0, total_h * 3600, dt)
@@ -32,66 +29,75 @@ def main():
 
     q_nom = 314.0
     b_i = 0.5
-    soc = 40.0
-    soc_unc = 40.0
-    soc_cal = 40.0
+    soc = 0.40
+    soc_unc = 0.40
+    soc_cal = 0.40
     eta = 0.998
+    full_charge_indices = {int(hour * 3600 / dt) for hour in (12.25, 36.25)}
 
     for i in range(n):
         if i == 0:
             soc_true[i] = soc
             soc_ah_uncorrected[i] = soc
             soc_ah_calibrated[i] = soc
+            voltage[i] = 3.30 + soc * (3.65 - 3.30)
             continue
 
         th = t_h[i]
-        # 日模式：0-6h 静置, 6-12h 充电(80A), 12-15h 静置, 15-20h 放电(-100A), 20-24h 静置
+        if i in full_charge_indices:
+            soc = soc_cal = 1.0
+            soc_true[i] = soc
+            soc_ah_uncorrected[i] = soc_unc
+            soc_ah_calibrated[i] = soc_cal
+            current[i] = -5.6
+            voltage[i] = 3.65
+            continue
+
+        # Daily profile: charge is negative; discharge is positive.
         hour_in_day = th % 24
         if 6 <= hour_in_day < 12:
-            i_cur = 80.0
+            i_cur = -30.0
         elif 15 <= hour_in_day < 20:
-            i_cur = -100.0
+            i_cur = 20.0
         else:
             i_cur = 0.0
 
         current[i] = i_cur
 
-        dsoc_true = (i_cur * eta) * dt / 3600.0 / q_nom * 100
-        soc = (soc + dsoc_true) if i_cur != 0 else soc - 0.1 / 100 * dt / 3600.0
-        soc_true[i] = np.clip(soc, 0, 100)
+        charge_eff = eta if i_cur < 0 else 1.0
+        dsoc_true = -i_cur * charge_eff * dt / 3600.0 / q_nom
+        soc = (soc + dsoc_true) if i_cur != 0 else soc - 0.001 / 3600.0 * dt
+        soc = float(np.clip(soc, 0, 1))
+        soc_true[i] = soc
 
-        soc_unc = soc_unc + (i_cur * eta + b_i) * dt / 3600.0 / q_nom * 100
+        soc_unc = soc_unc - (i_cur + b_i) * charge_eff * dt / 3600.0 / q_nom
         soc_ah_uncorrected[i] = soc_unc
 
-        soc_cal = soc_cal + (i_cur * eta + b_i) * dt / 3600.0 / q_nom * 100
+        soc_cal = min(1.0, max(0.0, soc_cal
+                               - (i_cur + b_i) * charge_eff * dt / 3600.0 / q_nom))
         soc_ah_calibrated[i] = soc_cal
 
         # 模拟电压
         if i_cur > 0:
-            voltage[i] = 3.30 + soc_true[i] * (3.65 - 3.30) / 100 + i_cur * 0.00032
+            voltage[i] = 3.30 + soc_true[i] * (3.65 - 3.30) - i_cur * 0.00032
         elif i_cur < 0:
-            voltage[i] = 3.30 + soc_true[i] * (3.65 - 3.30) / 100 + i_cur * 0.00032
+            voltage[i] = 3.30 + soc_true[i] * (3.65 - 3.30) - i_cur * 0.00032
         else:
-            voltage[i] = 3.30 + soc_true[i] * (3.65 - 3.30) / 100
-
-    # 模拟两次满充事件
-    for fc_time, fc_soc in [(12.25, 18.0), (36.25, 42.0)]:
-        idx = int(fc_time * 3600 / dt)
-        if idx < n:
-            soc_ah_calibrated[idx:] += (100.0 - soc_ah_calibrated[idx])
+            voltage[i] = 3.30 + soc_true[i] * (3.65 - 3.30)
 
     # ── 上栏：电压 ──
     ax1.plot(t_h, voltage, color=C_GRID, lw=0.8)
     ax1.axhline(y=3.65, color=C_LIMIT, lw=1.0, ls="--", alpha=0.7)
     ax1.set_ylabel("电压 (V)")
-    ax1.set_title("上栏：电池电压 + 满充截止线 3.65 V", fontsize=11)
+    ax1.set_ylim(3.35, 3.72)
+    ax1.set_title("SOC 校准与重置：电池电压 + 满充截止线 3.65 V", fontsize=11)
     ax1.annotate("满充截止 3.65 V", xy=(36, 3.655), fontsize=9, color=C_LIMIT, ha="center")
 
-    for fc_time, label in [(12.25, "满充 #1\nSOC→100%"), (36.25, "满充 #2\nSOC→100%")]:
+    for fc_time, label in [(12.25, "满充 #1\nSOC→1.0"), (36.25, "满充 #2\nSOC→1.0")]:
         ax1.axvline(x=fc_time, color=C_OK, lw=2.0, ls="-", alpha=0.8)
         ax1.annotate(label, xy=(fc_time, 3.48), fontsize=9.5, color=C_OK, ha="center",
                      fontweight="bold",
-                     bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=C_OK, alpha=0.85))
+                     bbox=dict(boxstyle="square,pad=0.3", fc="white", ec=C_OK, alpha=0.85))
 
     # ── 中栏：三条 SOC 轨迹 ──
     ax2.plot(t_h, soc_true, color="black", lw=2.0, label="真实 SOC")
@@ -103,13 +109,13 @@ def main():
     for fc_time in [12.25, 36.25]:
         ax2.axvline(x=fc_time, color=C_OK, lw=1.5, ls=":", alpha=0.6)
 
-    ax2.set_ylabel("SOC (%)")
+    ax2.set_ylabel("SOC 分数 (0–1)")
     ax2.set_title("中栏：SOC 轨迹对比 — 校准将偏差归零", fontsize=11)
     ax2.legend(loc="upper left", fontsize=9, framealpha=0.9)
 
     # ── 下栏：偏差 ──
-    bias_unc = soc_ah_uncorrected - soc_true
-    bias_cal = soc_ah_calibrated - soc_true
+    bias_unc = (soc_ah_uncorrected - soc_true) * 100
+    bias_cal = (soc_ah_calibrated - soc_true) * 100
     ax3.fill_between(t_h, 0, bias_unc, color=C_DIS, alpha=0.12, lw=0)
     ax3.plot(t_h, bias_unc, color=C_DIS, lw=2.0, ls="--",
              label="无校准偏差（不受控制地累积）")

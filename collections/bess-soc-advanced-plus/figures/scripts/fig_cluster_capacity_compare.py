@@ -19,8 +19,12 @@ for ax, (name, socs) in zip(axes, scenarios.items()):
     ax.axhline(minimum_soc*100, color=C_DIS, ls=":", label="放电下限=5%")
     for bar, value in zip(bars, socs):
         ax.text(bar.get_x()+bar.get_width()/2, value*100+1.5, f"{value:.0%}", ha="center", fontsize=9)
-    ax.text(1.5, 72, f"最低簇={min(socs):.0%}\n可用能量={usable:.3f} kWh", ha="center", fontsize=9,
-            bbox=dict(boxstyle="round,pad=.3", fc="white", ec=C_GRID))
+    energy_note = f"最低簇={min(socs):.0%}\n最低簇可交付={usable:.1f} kWh"
+    if name == "一致性较差":
+        mean_usable = len(socs) * max(0.0, mean_soc - minimum_soc) * energy_per_cluster
+        energy_note += f"\n平均 SOC 理论电量={mean_usable:.1f} kWh"
+    ax.text(1.5, 72, energy_note, ha="center", fontsize=9,
+            bbox=dict(boxstyle="square,pad=.3", fc="white", ec=C_GRID))
     ax.set_title(name)
     ax.set_xlabel("并联簇")
     ax.legend(loc="lower right", fontsize=8)

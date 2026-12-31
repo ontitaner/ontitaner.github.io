@@ -10,7 +10,7 @@ from _figstyle import C_CHG, C_DIS, C_GRID, C_OK, IMG_DIR, plt, save
 def main():
     np.random.seed(42)
     fig = plt.figure(figsize=(14, 13))
-    gs = fig.add_gridspec(3, 1, hspace=0.30, height_ratios=[1, 1, 1])
+    gs = fig.add_gridspec(3, 1, hspace=0.10, height_ratios=[1, 1, 1])
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1])
     ax3 = fig.add_subplot(gs[2])
@@ -44,7 +44,7 @@ def main():
 
     ax1.annotate("断电 2.25 h", xy=(off_hours / 2, soc_true + 0.4),
                  fontsize=10, ha="center", color=C_GRID,
-                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=C_GRID, alpha=0.85))
+                 bbox=dict(boxstyle="square,pad=0.3", fc="white", ec=C_GRID, alpha=0.85))
     ax1.annotate("BMS 上电", xy=(off_hours + 0.02, soc_true + 0.8),
                  fontsize=10, ha="left", color=C_GRID,
                  arrowprops=dict(arrowstyle="->", color=C_GRID, lw=1.2))

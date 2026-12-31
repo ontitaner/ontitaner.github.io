@@ -2,7 +2,7 @@
 """第08章 动态参数辨识图：img/identify_pulse.png。三栏分解展示激励→分解→选参全过程。"""
 import math
 
-from _figstyle import plt, C_CHG, C_DIS, C_GRID, C_OK, C_LIMIT
+from _figstyle import plt, C_CHG, C_DIS, C_GRID, C_OK, C_LIMIT, save
 from soc_core import (
     _dynamic_feature,
     ResidualMetrics,
@@ -59,11 +59,11 @@ ax1.fill_between(times_s, 0, currents_a, color=C_CHG, alpha=0.20)
 ax1.step(times_s, currents_a, where="post", color=C_CHG, lw=1.6)
 ax1.axhline(0, color=C_GRID, lw=0.8)
 ax1.set_ylabel("电流 $I[k]$ (A)")
-ax1.set_title("输入：不规则采样脉冲电流（120 A 放电 / −80 A 充电）")
+ax1.set_title("输入：不规则采样脉冲电流（120 A 放电 / -80 A 充电）")
 ax1.annotate("120 A 放电", (times_s[20], 120), (times_s[25], 105),
              fontsize=8.5, color=C_CHG,
              arrowprops=dict(arrowstyle="->", color=C_CHG))
-ax1.annotate("−80 A 充电", (times_s[80], -80), (times_s[85], -55),
+ax1.annotate("-80 A 充电", (times_s[80], -80), (times_s[85], -55),
              fontsize=8.5, color=C_DIS,
              arrowprops=dict(arrowstyle="->", color=C_DIS))
 ax1.annotate(f"总样本 {n} 点，训练 {split} 点，验证 {n - split} 点",
@@ -135,10 +135,4 @@ ax3.set_ylabel("验证 RMSE (mV)")
 ax3.set_title("网格搜索：候选 τ 的验证 RMSE 曲线 → 选最小者")
 
 fig.suptitle("动态参数辨识：脉冲激励 → 过电压分解 → 网格搜索选 τ", fontsize=12)
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent.parent
-IMG_DIR = ROOT / "img"
-fig.savefig(IMG_DIR / "identify_pulse.png", bbox_inches="tight")
-plt.close(fig)
-print("saved img/identify_pulse.png")
+save(fig, "identify_pulse")

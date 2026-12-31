@@ -14,16 +14,16 @@ ax_ocv.axvspan(.30, .80, color=C_OK, alpha=.12, label="平台区 30%–80%")
 ax_ocv.set_ylabel("开路电压 OCV (V)")
 ax_ocv.legend(loc="center right")
 
-ax_slope.plot(socs, slope, color=C_OK, lw=2, label="$dOCV/dSOC$")
+ax_slope.plot(socs, slope, color=C_OK, lw=2, label="$dOCV/dz$")
 ax_slope.axvspan(.30, .80, color=C_OK, alpha=.12)
-ax_slope.annotate(f"平台区 50%：斜率≈{ocv_slope(.50):.2f} V/SOC，信息少",
+ax_slope.annotate(f"平台区 50%：斜率≈{ocv_slope(.50):.2f} V/(SOC fraction)，信息少",
                   (.50, ocv_slope(.50)), (.34, 1.1), fontsize=9,
                   arrowprops=dict(arrowstyle="->", color=C_OK))
-ax_slope.annotate(f"边部 5%：斜率≈{ocv_slope(.05):.2f} V/SOC，修正强",
+ax_slope.annotate(f"边部 5%：斜率≈{ocv_slope(.05):.2f} V/(SOC fraction)，修正强",
                   (.05, ocv_slope(.05)), (.12, 2.4), fontsize=9,
                   arrowprops=dict(arrowstyle="->", color=C_CHG))
 ax_slope.set_xlabel("SOC (0–1)")
-ax_slope.set_ylabel("斜率 (V/SOC)")
+ax_slope.set_ylabel("斜率 dOCV/dz (V/(SOC fraction))")
 ax_slope.legend(loc="upper right")
 
 save(fig, "ocv_curve_slope.png",

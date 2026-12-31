@@ -1,14 +1,5 @@
 # @AI_GENERATED
-"""配图公共样式（对齐 ems-python-learning 的 _style.py 工艺）。
-
-要点：
-- 自动布局用 tight_layout + bbox_inches="tight"，不手动 subplots_adjust；
-- 标题用 ax.set_title / fig.suptitle 默认居中，不手动定位坐标；
-- 白底、细网格、顶右无边框、克制配色；
-- 中文字体 Microsoft YaHei / SimHei 优先。
-
-用法：from _figstyle import plt, save, C_DIS, ... ；在脚本结尾 save(fig, "name")。
-"""
+"""Academic figure baseline shared by the BESS SOC course."""
 from __future__ import annotations
 
 import sys
@@ -29,55 +20,77 @@ sys.path.insert(0, str(LAB_DIR))
 
 plt.rcParams.update(
     {
-        "font.sans-serif": ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC",
-                            "Source Han Sans SC", "DengXian", "DejaVu Sans"],
+        "font.family": ["Times New Roman", "SimSun", "STIXGeneral", "DejaVu Serif"],
+        "font.serif": ["Times New Roman", "SimSun", "STIXGeneral", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
         "axes.unicode_minus": False,
-        "figure.dpi": 110,
-        "savefig.dpi": 150,
+        "figure.dpi": 300,
+        "savefig.dpi": 300,
         "axes.grid": True,
-        "grid.alpha": 0.3,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
+        "grid.alpha": 0.22,
+        "axes.spines.top": True,
+        "axes.spines.right": True,
         "font.size": 10,
         "axes.titlesize": 11,
         "legend.fontsize": 9,
+        "legend.fancybox": False,
+        "xtick.direction": "in",
+        "ytick.direction": "in",
     }
 )
 
-# 统一配色：放电/发出=橙红，充电/吸收=蓝，电网/参考=灰，限值=红虚线
-C_DIS = "#e4572e"
-C_CHG = "#2e86ab"
-C_GRID = "#6c757d"
-C_LIMIT = "#c1121f"
-C_OK = "#2a9d8f"
-C_ACC = "#f4a261"
-C_PURPLE = "#7b2cbf"
+# Okabe-Ito-inspired palette: blue/red-orange, green, amber, purple and grey.
+C_DIS = "#D55E00"
+C_CHG = "#0072B2"
+C_GRID = "#595959"
+C_LIMIT = "#D55E00"
+C_OK = "#009E73"
+C_ACC = "#E69F00"
+C_PURPLE = "#CC79A7"
 
 # 兼容现有脚本使用的 BRAND/CYCLE/style_axes（映射到上面的命名配色）
 BRAND = {
-    "text": "#1A2433", "muted": "#6c757d", "grid": "#d5dbe3",
-    "primary": C_CHG, "accent": C_CHG, "deep": "#1E3A8A",
+    "text": "#1A2433", "muted": C_GRID, "grid": "#d5dbe3",
+    "primary": C_CHG, "accent": C_CHG, "deep": "#005A8D",
     "warn": C_ACC, "alert": C_LIMIT, "ok": C_OK, "neutral": C_GRID,
 }
-CYCLE = [C_CHG, C_DIS, C_OK, C_ACC, C_PURPLE, C_GRID]
+CYCLE = [C_CHG, C_DIS, C_OK, C_ACC, C_PURPLE, "#56B4E9", "#000000", "#F0E442"]
 
 
 def style_axes(ax):
-    """保留接口；rcParams 已隐藏顶右边框，这里无需额外处理。"""
+    """Apply four visible spines and inward ticks to one plot panel."""
+    for spine in ax.spines.values():
+        spine.set_visible(True)
+    ax.tick_params(
+        axis="both", which="both", direction="in",
+        bottom=True, left=True, top=True, right=True,
+    )
     return ax
 
 
 def save(fig, name: str, *, title: str = None, **_ignored):
-    """ems 同款保存：自动紧凑布局 + 去白边。title 用居中 suptitle。
-
-    额外关键字（chapter/subtitle/data/version 等）被忽略，保持向后兼容。
-    """
+    """Add panel labels and save a tightly laid out 300 dpi figure."""
     if title is not None:
         fig.suptitle(title, fontsize=12)
-    fig.tight_layout()
+    panel_positions = set()
+    panel_index = 0
+    for ax in fig.axes:
+        style_axes(ax)
+        position = tuple(round(value, 4) for value in ax.get_position().bounds)
+        if position in panel_positions:
+            continue
+        panel_positions.add(position)
+        label = chr(ord("a") + panel_index)
+        panel_index += 1
+        ax.text(
+            0.015, 0.985, f"({label})", transform=ax.transAxes,
+            ha="left", va="top", fontweight="bold", fontsize=9,
+            color=BRAND["text"], zorder=1000,
+        )
+    fig.set_layout_engine("constrained")
     stem = name[:-4] if name.endswith(".png") else name   # 兼容带/不带 .png
     path = IMG_DIR / f"{stem}.png"
-    fig.savefig(path, bbox_inches="tight")
+    fig.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"saved img/{stem}.png")
     return path

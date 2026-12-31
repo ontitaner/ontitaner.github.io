@@ -28,7 +28,7 @@ r0_mohm = [1.0, 0.5]
 bars = axes[2].bar(labels, r0_mohm, color=[C_CHG, C_LIMIT], width=.55)
 axes[2].set_ylabel("估计 R0 (mΩ)")
 axes[2].set_title("同一电压下降，错拍使 R0 从 1.00 mΩ 低估为 0.50 mΩ")
-for bar, value, note in zip(bars, r0_mohm, ["正确", "−50%"]):
+for bar, value, note in zip(bars, r0_mohm, ["正确", "-50%"]):
     axes[2].text(bar.get_x()+bar.get_width()/2, value+.04, f"{value:.2f} mΩ\n{note}",
                  ha="center", va="bottom", fontsize=9)
 axes[2].set_ylim(0, 1.25)

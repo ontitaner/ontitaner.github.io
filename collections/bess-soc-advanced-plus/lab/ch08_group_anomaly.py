@@ -57,7 +57,7 @@ def usable_by_min(socs: Sequence[float]) -> float:
 
 
 def usable_by_mean(socs: Sequence[float]) -> float:
-    """kWh：错误的平均 SOC 口径，用来量化木桶高估。"""
+    """kWh：把所有簇替换为均值后的乐观理论电量，不是最低簇可交付量。"""
     _, _, average = spread(socs)
     return len(socs) * max(0.0, average - SOC_MIN) * CLUSTER_NOMINAL_ENERGY_KWH
 
@@ -124,6 +124,10 @@ def teaching_observations() -> Tuple[GroupObservation, ...]:
 
 def test_ch08() -> None:
     assert usable_by_mean(PACK_SOC0) > usable_by_min(PACK_SOC0)
+    assert abs(usable_by_min(PACK_SOC0) - 668.795) < 0.01
+    assert abs(usable_by_mean(PACK_SOC0) - 827.633664) < 0.01
+    balanced_socs = (0.55, 0.54, 0.55, 0.54)
+    assert abs(usable_by_min(balanced_socs) - 819.273728) < 0.01
     delivered, _ = simulate()
     assert abs(delivered - usable_by_min(PACK_SOC0)) < 0.05 * usable_by_min(PACK_SOC0)
     rng, _, average = spread(PACK_SOC0)

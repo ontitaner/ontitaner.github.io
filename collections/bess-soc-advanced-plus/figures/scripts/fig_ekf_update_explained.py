@@ -9,10 +9,10 @@ voltage_values = [3.309, 3.284]
 bars = ax1.bar(voltage_labels, voltage_values, color=[C_GRID, C_CHG], width=.55)
 ax1.set_ylim(3.24, 3.34)
 ax1.set_ylabel("端电压 (V)")
-ax1.set_title("电压层：预测高于实测，残差 r=−25 mV")
+ax1.set_title("电压层：预测高于实测，残差 r=-25 mV")
 for bar, value in zip(bars, voltage_values):
     ax1.text(bar.get_x()+bar.get_width()/2, value+.003, f"{value:.3f} V", ha="center", fontsize=9)
-ax1.annotate("r = 3.284 − 3.309 = −0.025 V", (.5, 3.285), (.10, 3.255), fontsize=9,
+ax1.annotate("r = 3.284 - 3.309 = -0.025 V", (.5, 3.285), (.10, 3.255), fontsize=9,
              arrowprops=dict(arrowstyle="->", color=C_DIS))
 
 soc_labels = ["预测 SOC", "量测修正", "修正后 SOC", "下一拍 SOC"]

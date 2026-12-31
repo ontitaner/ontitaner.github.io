@@ -31,5 +31,5 @@ for ax, values, unit, title in (
                 ha="center", va="bottom", fontsize=9)
 
 save(fig, "ch10_business_replay_evidence",
-     title="业务回放：最低簇能量下界使 2 MW、30 min 计划出现缺口（缺口 −75 kWh）")
+     title="业务回放：最低簇能量下界使 2 MW、30 min 计划出现缺口（缺口 -75 kWh）")
 # @AI_GENERATED: end

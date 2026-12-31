@@ -10,7 +10,7 @@ from _figstyle import C_CHG, C_DIS, C_GRID, IMG_DIR, plt, save
 def main():
     np.random.seed(42)
     fig = plt.figure(figsize=(12, 13))
-    gs = fig.add_gridspec(3, 1, hspace=0.32, height_ratios=[0.9, 1.2, 1.1])
+    gs = fig.add_gridspec(3, 1, hspace=0.10, height_ratios=[0.9, 1.2, 1.1])
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1])
     ax3 = fig.add_subplot(gs[2])
@@ -18,14 +18,15 @@ def main():
                  fontsize=13, y=0.98)
 
     steps = 21
-    charge_current = 15.7
-    discharge_current = -15.7
+    charge_current = -15.7
+    discharge_current = 15.7
     rest_dur = 2 * 3600
     step_dur = 720
     period = step_dur + rest_dur
     dt = 2.0
     tau = 20.0
     r0 = 0.32e-3
+    polarization_v0 = 0.005024  # illustrative residual polarization, not the R0 drop
 
     total = 2 * steps * period
     n = int(total / dt)
@@ -54,11 +55,15 @@ def main():
             if i_end_rest > n:
                 break
             current[i0:i_end_chg] = cur_val
-            ir0 = cur_val * r0
+            ir0 = -cur_val * r0
+            polarization_sign = -np.sign(cur_val)
             ocv_k = ocv_arr[steps - 1 - k] if rev else ocv_arr[k]
-            voltage[i0:i_end_chg] = ocv_k + ir0
+            voltage[i0:i_end_chg] = ocv_k + ir0 + polarization_sign * polarization_v0
             for j in range(i_end_chg, i_end_rest):
-                voltage[j] = ocv_k + ir0 * np.exp(-(j - i_end_chg) * dt / tau)
+                voltage[j] = (
+                    ocv_k + polarization_sign * polarization_v0
+                    * np.exp(-(j - i_end_chg) * dt / tau)
+                )
             (ocv_discharge if rev else ocv_charge).append(ocv_k)
 
     fill_step(0, charge_current, OCV_CHG, rev=False)
@@ -75,8 +80,8 @@ def main():
     ax1.set_title("上栏：电流激励（C/20 ≈ 15.7 A 分段充放 + 每步静置 2 h）", fontsize=11)
 
     mid_h = steps * period / 3600
-    ax1.annotate("充电阶段", xy=(mid_h * 0.35, 17), fontsize=10, color=C_CHG, fontweight="bold")
-    ax1.annotate("放电阶段", xy=(mid_h * 1.4, -17), fontsize=10, color=C_DIS, fontweight="bold")
+    ax1.annotate("充电阶段", xy=(mid_h * 0.35, -17), fontsize=10, color=C_CHG, fontweight="bold")
+    ax1.annotate("放电阶段", xy=(mid_h * 1.4, 17), fontsize=10, color=C_DIS, fontweight="bold")
 
     # ── 中栏：端电压 ──
     ax2.plot(time_h, voltage, color=C_GRID, lw=0.6)
@@ -88,7 +93,7 @@ def main():
     ax2.annotate("静置段\n(2 h)", xy=(4.5, 2.56), fontsize=8.5, color=C_DIS, ha="center")
     ax2.annotate("静置终点\n→ OCV 点",
                  xy=(6.8, 3.30), fontsize=9.5, color=C_GRID, ha="center",
-                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=C_GRID, alpha=0.8))
+                 bbox=dict(boxstyle="square,pad=0.3", fc="white", ec=C_GRID, alpha=0.8))
 
     # ── 下栏：OCV-SOC ──
     soc_arr = np.linspace(0, 1, len(ocv_charge))
@@ -99,15 +104,15 @@ def main():
     ax3.set_xlabel("SOC")
     ax3.set_ylabel("OCV (V)")
     ax3.set_title("下栏：充放方向 OCV 提取 → 取均值消除滞回 → 最终 OCV-SOC 曲线", fontsize=11)
-    ax3.annotate("平台区\n(斜率 ≈ 0.02–0.06 V/SOC)\n信息量弱",
+    ax3.annotate("平台区\n(斜率 ≈ 0.06–0.10 V/(SOC fraction))\n信息量弱",
                  xy=(0.50, 3.300), fontsize=9.5, ha="center", va="top",
-                 bbox=dict(boxstyle="round,pad=0.4", fc="lightyellow", ec=C_GRID, alpha=0.85))
+                 bbox=dict(boxstyle="square,pad=0.4", fc="lightyellow", ec=C_GRID, alpha=0.85))
     ax3.annotate("陡坡区\n(斜率 > 0.2 V/SOC)\n信息量强",
                  xy=(0.06, 2.88), fontsize=9, ha="center",
-                 bbox=dict(boxstyle="round,pad=0.35", fc="lavender", ec=C_GRID, alpha=0.85))
+                 bbox=dict(boxstyle="square,pad=0.35", fc="lavender", ec=C_GRID, alpha=0.85))
     ax3.annotate("陡坡区\n信息量强",
                  xy=(0.94, 3.48), fontsize=9, ha="center",
-                 bbox=dict(boxstyle="round,pad=0.35", fc="lavender", ec=C_GRID, alpha=0.85))
+                 bbox=dict(boxstyle="square,pad=0.35", fc="lavender", ec=C_GRID, alpha=0.85))
     ax3.legend(loc="lower right", fontsize=9.5, framealpha=0.9)
     ax3.axvspan(0.30, 0.80, color=C_GRID, alpha=0.05)
 

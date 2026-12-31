@@ -19,7 +19,7 @@ for y, plane, usage, c in zip(y_positions, planes, usages, colors):
 
 # 换算箭头
 conversions = [
-    (3.2, 2.8, "− 站用电"),
+    (3.2, 2.8, "- 站用电"),
     (2.2, 1.8, "× η_PCS (DC→AC)"),
     (1.2, 0.8, "× N_s 串联 · × N_p 并联"),
 ]
