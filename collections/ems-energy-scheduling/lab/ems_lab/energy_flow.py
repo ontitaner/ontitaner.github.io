@@ -7,6 +7,10 @@
 """
 from __future__ import annotations
 
+import math
+
+from .feasibility import available_energy
+
 ETA_CHG = 0.95
 ETA_DIS = 0.95
 E_NOM = 100.0   # MWh
@@ -25,11 +29,22 @@ def out_from_stored(e_stored_mwh: float, eta_dis: float = ETA_DIS) -> float:
 
 
 def step_soc(soc: float, p_mw: float, dt_h: float, e_nom: float = E_NOM,
-             eta_chg: float = ETA_CHG, eta_dis: float = ETA_DIS) -> float:
-    """单步 SOC 递推。p_mw>0 放电、p_mw<0 充电，返回 clamp 到 [0,1] 的新 SOC。"""
+             eta_chg: float = ETA_CHG, eta_dis: float = ETA_DIS,
+             soc_min: float = SOC_MIN, soc_max: float = SOC_MAX) -> float:
+    """单步 SOC 递推。p_mw 是并网侧有符号功率，越过工作 SOC 边界时抛出 ValueError。"""
+    available_energy(soc, e_nom, soc_min, soc_max)
+    if not math.isfinite(p_mw):
+        raise ValueError("p_mw must be finite")
+    if not math.isfinite(dt_h) or dt_h <= 0.0:
+        raise ValueError("dt_h must be finite and positive")
+    if not all(math.isfinite(eta) and 0.0 < eta <= 1.0 for eta in (eta_chg, eta_dis)):
+        raise ValueError("charge and discharge efficiencies must be in (0, 1]")
     if p_mw >= 0:
         delta = -p_mw * dt_h / eta_dis / e_nom
     else:
         delta = -p_mw * eta_chg * dt_h / e_nom
-    return min(1.0, max(0.0, soc + delta))
+    next_soc = soc + delta
+    if not soc_min <= next_soc <= soc_max:
+        raise ValueError(f"dispatch would move SOC outside [{soc_min}, {soc_max}]")
+    return next_soc
 # @AI_GENERATED: end

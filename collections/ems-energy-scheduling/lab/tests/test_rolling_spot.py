@@ -19,6 +19,11 @@ def test_rolling_fixed_vs_ideal():
 def test_mape():
     assert mape([100.0, 200.0], [110.0, 180.0]) == pytest.approx(
         (abs(10 / 110) + abs(20 / 180)) / 2 * 100.0)
+    assert mape([99.0, 10.0, 25.0], [0.0, 12.0, 25.0]) == pytest.approx(
+        (abs((12.0 - 10.0) / 12.0) + 0.0) / 2 * 100.0)
+    assert mape([0.0], [0.0]) is None
+    with pytest.raises(ValueError):
+        mape([1.0], [])
 
 
 def test_spot_should_discharge():

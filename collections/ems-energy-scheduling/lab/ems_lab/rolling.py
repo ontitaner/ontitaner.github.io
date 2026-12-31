@@ -38,11 +38,13 @@ def fixed_plan_profit(forecast: list, actual: list, e_avail: float = 80.0,
     return e_out * actual[sell_h] - e_grid * actual[buy_h]
 
 
-def mape(forecast: list, actual: list) -> float:
+def mape(forecast: list, actual: list) -> float | None:
     """平均绝对百分比误差（%，无量纲百分数，如 5.0 表示 5%）。
 
-    实际值为 0 的点无法计算百分比（分母为 0），跳过；分母按有效点数计。
+    实际值为 0 的点跳过；只对有效点求平均。没有有效点时指标未定义并返回 None。
     """
+    if len(forecast) != len(actual):
+        raise ValueError("forecast and actual must have the same length")
     total = 0.0
     count = 0
     for f, a in zip(forecast, actual):
@@ -50,6 +52,6 @@ def mape(forecast: list, actual: list) -> float:
             total += abs((a - f) / a)
             count += 1
     if count == 0:
-        return 0.0
+        return None
     return total / count * 100.0
 # @AI_GENERATED: end

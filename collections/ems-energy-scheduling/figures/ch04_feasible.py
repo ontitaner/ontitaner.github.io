@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from _style import C_DIS, C_CHG, C_SOC, C_TARGET, save, note, plt
+from _style import C_DIS, C_CHG, C_SOC, C_TARGET, save, note, panel_label, plt
 
 E_NOM = 100.0
 SOC_MIN, SOC_MAX = 0.10, 0.90
@@ -42,6 +42,7 @@ def fig_feasible():
     ax.set_xlim(0, 1)
     ax.set_ylim(-60, 60)
     ax.legend(loc="upper center", fontsize=8.5)
+    panel_label(ax)
     ax.set_title("可行调度域：SOC 决定的充/放电功率上限  [教学示例]")
     save(fig, "ch04_feasible")
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 
 def net_profit(revenue: float, cost: float, degradation: float) -> float:
-    """净收益 = 收入 − 成本 − 退化成本（元）。"""
+    """教学净收益算术；degradation 是外部给定的扣项，不推导循环寿命成本。"""
     return revenue - cost - degradation
 
 

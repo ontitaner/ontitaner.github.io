@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from _style import C_PRICE, C_SOC, C_DIS, C_CHG, C_GRID, save, note, plt
+from _style import C_PRICE, C_SOC, C_DIS, C_CHG, C_GRID, save, note, panel_label, plt
 
 PRICES = [0.35] * 8 + [0.70] * 2 + [1.20] * 2 + [0.70] * 5 + [1.20] * 4 + [0.70] * 2 + [0.35]
 
@@ -56,6 +56,7 @@ def fig_schedule():
     note(ax1, "峰放 40MW(电池侧)×2h\n−80MWh→并网76", (19, 1.20), (15.2, 1.06))
 
     ax1.set_title("两充两放日前排程：谷充→峰放、平充→峰放  [教学示例]")
+    panel_label(ax1)
     save(fig, "ch05_schedule")
 
 

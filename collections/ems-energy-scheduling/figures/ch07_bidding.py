@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from _style import C_COST, C_ACC, C_DIS, C_GRID, save, note, plt
+from _style import C_COST, C_ACC, C_DIS, C_GRID, save, note, panel_label, plt
 
 
 def fig_bidding():
@@ -31,6 +31,7 @@ def fig_bidding():
     ax.set_xlim(0, 900)
     ax.set_ylim(0, 1000)
     ax.legend(fontsize=8.5, loc="upper left")
+    panel_label(ax)
     ax.set_title("现货报价：成本保底 + 预测价加成  [教学示例]")
     save(fig, "ch07_bidding")
 

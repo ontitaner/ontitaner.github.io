@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from _style import C_PROFIT, C_COST, C_ACC, save, note, plt
+from _style import C_PROFIT, C_COST, C_ACC, save, note, panel_label, plt
 
 
 def fig_attribution():
@@ -36,6 +36,7 @@ def fig_attribution():
     ax.set_xticklabels(labels)
     ax.set_ylabel("利润 (元)")
     ax.set_ylim(0, 70000)
+    panel_label(ax)
     ax.set_title("收益复盘：计划 vs 实际的偏差归因  [教学示例]")
     save(fig, "ch09_attribution")
 

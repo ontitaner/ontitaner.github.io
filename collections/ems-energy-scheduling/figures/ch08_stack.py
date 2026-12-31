@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-from _style import C_DIS, C_CHG, C_SOC, C_GRID, save, plt
+from _style import C_DIS, C_CHG, C_SOC, C_GRID, save, panel_label, plt
 
 
 def fig_stack():
@@ -21,7 +21,8 @@ def fig_stack():
     x = range(3)
     ax.bar(x, arb, color=C_DIS, width=0.5, label="套利")
     ax.bar(x, pfr, bottom=arb, color=C_CHG, width=0.5, label="一次调频 PFR")
-    ax.bar(x, volt, bottom=[a + p for a, p in zip(arb, pfr)], color=C_SOC, width=0.5, label="调压")
+    ax.bar(x, volt, bottom=[a + p for a, p in zip(arb, pfr)], color=C_SOC,
+           width=0.5, label="调压（MW-equivalent）")
 
     for i in x:
         total = arb[i] + pfr[i] + volt[i]
@@ -34,6 +35,7 @@ def fig_stack():
     ax.set_ylabel("容量 (MW)")
     ax.set_ylim(0, 58)
     ax.legend(fontsize=8.5, loc="upper right")
+    panel_label(ax)
     ax.set_title("容量叠加：50 MW 在套利与辅助服务间的分配  [教学示例]")
     save(fig, "ch08_stack")
 

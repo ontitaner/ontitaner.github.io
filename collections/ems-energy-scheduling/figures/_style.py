@@ -22,14 +22,19 @@ IMG_DIR.mkdir(exist_ok=True)
 
 plt.rcParams.update(
     {
-        "font.sans-serif": ["Microsoft YaHei", "SimHei", "Noto Sans SC", "DengXian"],
+        "font.family": ["Times New Roman", "SimSun", "STIXGeneral"],
+        "font.serif": ["Times New Roman", "SimSun", "STIXGeneral"],
+        "font.sans-serif": ["Times New Roman", "SimSun", "STIXGeneral"],
+        "mathtext.fontset": "stix",
         "axes.unicode_minus": False,
         "figure.dpi": 110,
-        "savefig.dpi": 150,
+        "savefig.dpi": 300,
         "axes.grid": True,
         "grid.alpha": 0.3,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
+        "axes.spines.top": True,
+        "axes.spines.right": True,
+        "xtick.direction": "in",
+        "ytick.direction": "in",
         "font.size": 10,
         "axes.titlesize": 11,
         "legend.fontsize": 9,
@@ -37,19 +42,19 @@ plt.rcParams.update(
 )
 
 # 颜色语义（能量调度）
-C_DIS = "#e4572e"      # 放电
-C_CHG = "#2e86ab"      # 充电
-C_PRICE = "#e9c46a"    # 电价
-C_LOAD = "#6c757d"     # 负荷
-C_PV = "#2a9d8f"       # 光伏
-C_SOC = "#7b2cbf"      # SOC
-C_TARGET = "#c1121f"   # 目标/需量线
-C_PROFIT = "#2a9d8f"   # 收益
-C_COST = "#c1121f"     # 成本
-C_GRID = "#6c757d"     # 电网/中性
-C_ACC = "#f4a261"      # 强调/平滑
+C_DIS = "#D55E00"      # Okabe-Ito vermillion
+C_CHG = "#0072B2"      # Okabe-Ito blue
+C_PRICE = "#E69F00"    # Okabe-Ito orange
+C_LOAD = "#666666"     # Neutral gray
+C_PV = "#009E73"       # Okabe-Ito bluish green
+C_SOC = "#CC79A7"      # Okabe-Ito reddish purple
+C_TARGET = "#000000"
+C_PROFIT = "#009E73"
+C_COST = "#D55E00"
+C_GRID = "#666666"
+C_ACC = "#F0E442"      # Okabe-Ito yellow
 
-BOX_STYLE = dict(boxstyle="round,pad=0.25", fc="white", ec="#cccccc")
+BOX_STYLE = dict(boxstyle="square,pad=0.25", fc="white", ec="#666666")
 ARROW_STYLE = dict(arrowstyle="->", color="black", lw=0.8)
 
 manifest: list[dict] = []
@@ -69,6 +74,11 @@ def save(fig: plt.Figure, name: str):
 def note(ax, text, xy, xytext, **kw):
     ax.annotate(text, xy=xy, xytext=xytext, fontsize=kw.pop("fontsize", 9.5),
                 arrowprops=ARROW_STYLE, bbox=BOX_STYLE, **kw)
+
+
+def panel_label(ax, label="(a)"):
+    ax.text(0.01, 0.98, label, transform=ax.transAxes, ha="left", va="top",
+            fontweight="bold")
 
 
 def main():

@@ -41,4 +41,10 @@ def test_step_soc_charge():
 def test_step_soc_discharge():
     # 放 1 小时 50MW：delta = -50/0.95/100 = -0.5263
     assert step_soc(0.90, 50.0, 1.0) == pytest.approx(0.90 - 50.0 / 0.95 / 100.0)
+    with pytest.raises(ValueError):
+        step_soc(0.10, 1.0, 1.0)
+    with pytest.raises(ValueError):
+        step_soc(0.50, 1.0, 0.0)
+    with pytest.raises(ValueError):
+        step_soc(0.50, -100.0, 1.0)
 # @AI_GENERATED: end

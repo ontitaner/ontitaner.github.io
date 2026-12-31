@@ -7,7 +7,7 @@
 """
 from __future__ import annotations
 
-from _style import C_PROFIT, C_ACC, C_GRID, save, note, plt
+from _style import C_PROFIT, C_ACC, C_GRID, save, note, panel_label, plt
 
 
 def fig_rolling():
@@ -26,6 +26,7 @@ def fig_rolling():
 
     ax.set_ylabel("收益 (元)")
     ax.set_ylim(0, 76000)
+    panel_label(ax)
     ax.set_title("日内滚动修正：平段涨价时重排放电时段  [教学示例]")
     save(fig, "ch06_rolling")
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from _style import C_LOAD, C_DIS, C_TARGET, C_ACC, save, note, plt
+from _style import C_LOAD, C_DIS, C_TARGET, C_ACC, save, note, panel_label, plt
 
 LOAD = [3.5, 3.0, 2.8, 2.6, 2.8, 3.2, 4.0, 5.0, 6.0, 6.5, 6.8, 7.0,
         6.5, 5.8, 5.5, 5.6, 6.2, 6.8, 7.0, 6.5, 5.8, 5.0, 4.2, 3.8]
@@ -40,6 +40,7 @@ def fig_shaving():
     ax.set_xticks(hours)
     ax.set_ylim(0, 8.0)
     ax.legend(loc="upper left", fontsize=8.5)
+    panel_label(ax)
     ax.set_title("需量削峰：峰值 7.0 → 5.0 MW（BESS 2 MW）  [教学示例]")
     save(fig, "ch02_shaving")
 

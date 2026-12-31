@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 
 from _style import (C_CHG, C_DIS, C_GRID, C_PROFIT, C_COST, C_PRICE,
-                    save, note, plt)
+                    save, note, panel_label, plt)
 
 PRICES = [0.35] * 8 + [0.70] * 2 + [1.20] * 2 + [0.70] * 5 + [1.20] * 4 + [0.70] * 2 + [0.35]
 
@@ -26,6 +26,7 @@ def fig_price():
     ax.set_xlabel("小时 (h)")
     ax.set_ylabel("电价 (元/kWh)")
     ax.set_ylim(0, 1.48)
+    panel_label(ax, "(a)")
 
     note(ax, "谷段 0.35 元/kWh\n23:00–08:00 共 9 h", (3.5, 0.35), (6.0, 1.05))
     note(ax, "峰段 1.20 元/kWh\n10–12、17–21 共 6 h", (11.5, 1.20), (14.5, 1.30))
@@ -63,6 +64,7 @@ def fig_arbitrage():
     ax.set_xticklabels(labels)
     ax.set_ylabel("金额 (元)")
     ax.set_ylim(0, 98000)
+    panel_label(ax, "(b)")
     ax.set_title("一充一放收益：谷充 80MWh → 峰放 76MWh  [教学示例]")
     save(fig, "ch01_arbitrage")
 
