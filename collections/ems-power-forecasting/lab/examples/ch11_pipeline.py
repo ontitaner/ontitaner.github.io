@@ -2,7 +2,7 @@
 """第 11 章端到端演示：预测 EMS 流水线与数据契约。
 
 运行：python examples/ch11_pipeline.py
-锚定正文手算：气象入站 → 门控 → 回填 → 推理 → 发布 → 契约校验，
+锚定正文手算：气象入站 → 门控与回填 → 推理 → 发布 → 契约校验，
 单点 GHI=800 -> P_hat=18.154；坏点回填 810 -> P_hat=18.394；时标错位 727.5 -> 校验拦截。
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ def main():
     times_min = [660.0, 675.0, 690.0]  # 11:00 / 11:15 / 11:30
 
     records = run_forecast_pipeline(ghi_seq, t_amb_seq, times_min)
-    print("[11.4] 流水线四段：气象入站 -> 门控 -> 回填 -> 推理 -> 发布")
+    print("[11.4] 流水线四段：气象入站 -> 门控与回填 -> 推理 -> 发布")
     for r in records:
         print(f"  时标={r.timestamp_min:5.0f} min  P_hat={r.p_hat:7.3f} MW  status={r.status}")
 

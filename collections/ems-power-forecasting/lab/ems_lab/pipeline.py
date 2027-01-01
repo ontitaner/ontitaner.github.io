@@ -2,9 +2,9 @@
 """第 11 章核心模块：预测 EMS 流水线与数据契约。
 
 约定（对齐 04/05/06 章手算、附录B/C）：
-- 流水线四段：气象入站 → 数据质量门控 → 模型推理 → 预测发布。
+- 流水线四段：气象入站 → 门控与回填 → 模型推理 → 预测发布。
 - 数据契约：发布频率 15 min 一点（一天 96 点）、单位 MW（并网点）、时标对齐 15min 网格 ±2.5min。
-- 门控复用 04 章 quality_mask，回填复用 04 章 fill_missing，推理复用 05 章 short_term_forecast。
+- 门控与回填复用 04 章 quality_mask + fill_missing，推理复用 05 章 short_term_forecast。
 - 发布记录 status 标记：valid = 门控通过的好点；filled = 坏点经回填后发布的点。
 
 教学示例默认值（对齐 04/05 章手算，主线 30 MW 光伏）：
@@ -51,13 +51,13 @@ def run_forecast_pipeline(ghi_seq: list, t_amb_seq: list, times_min: list,
                           bin_edges: list = BIN_EDGES, bias: list = BIAS,
                           vmin: float = GHI_VMIN, vmax: float = GHI_VMAX,
                           max_step: float = GHI_MAX_STEP, **kwargs) -> list[ForecastRecord]:
-    """气象入站 → 门控 → 回填 → 推理 → 发布，返回 ForecastRecord 列表。
+    """气象入站 → 门控与回填 → 推理 → 发布，返回 ForecastRecord 列表。
 
     四段职责：
     1. 入站：NWP 下发 GHI/T_amb 序列 + 时标（本章以 GHI 门控为例，T_amb 假设已干净）。
-    2. 门控：quality_mask 识别缺测/超限/跳变/卡死坏点。
-    3. 回填：坏点置 NaN 后 fill_missing（内部线性插值、首尾最近有效值）。
-    4. 推理 + 发布：逐点 short_term_forecast，坏点回填的记录 status=filled。
+    2. 门控与回填：quality_mask 识别缺测/超限/跳变/卡死坏点，坏点置 NaN 后 fill_missing（内部线性插值、首尾最近有效值）。
+    3. 推理：逐点 short_term_forecast，物理基值 + 分箱偏差 -> P_hat。
+    4. 发布：写入 ForecastRecord（时标 + P_hat + status + 版本/单位），坏点回填的记录 status=filled。
 
     主案例：run_forecast_pipeline([800, nan, 820], [20, 20, 20], [660, 675, 690])
         -> [valid@660=18.154, filled@675=18.394, valid@690=18.633]

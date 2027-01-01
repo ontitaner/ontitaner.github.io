@@ -25,7 +25,7 @@ def main():
 
     # 09.2 完美预测日：谷段充 100 MWh、峰段放 100 MWh
     gain = arbitrage_gain_k(100.0, 100.0)
-    print(f"[09.2] 完美日套利 = {gain:.1f} 千元 = {gain / 10:.1f} 万元（100x1.00 - 100x0.15）")
+    print(f"[09.2] 完美日套利 = {gain:.1f} 千元 = {gain / 10:.1f} 万元（100x1.20 - 100x0.35）")
 
     # 09.3 主案例：正午低估 6 MW x 2 h
     energy = error_energy_mwh(-6.0, 2.0)

@@ -42,19 +42,22 @@ def main():
     print("[13.3] 时标对齐：660/727.5/750 ->", align_mask(t_demo))
     print(f"       对齐率 = {alignment_rate(t_demo):.2f}%")
 
-    # 13.4 证据链（无凭证 -> 剔除无效 -> 6 点全计）
+    # 13.4 证据链（无凭证 -> 剔除无效 -> 6 点全 valid 且全计）
     ev_none = build_evidence(TIMES, P_HAT, P_MEAS, EXCLUDE, REASONS_NONE)
     er_none = evidence_rate(EXCLUDE, REASONS_NONE)
     acc_none = monthly_accuracy(P_HAT, P_MEAS)
     pass_none = monthly_pass_rate(P_HAT, P_MEAS, [False] * 6)
     print(f"\n[13.4] 无凭证：凭证完整率 = {er_none:.1f}% -> 剔除无效")
+    print(f"       valid = {[r['valid'] for r in ev_none]}（6 点全有效）")
     print(f"       6 点全计：准确率 = {acc_none:.2f}%、合格率 = {pass_none:.2f}%")
 
-    # 补齐凭证 -> 剔除有效 -> 4 点计
+    # 补齐凭证 -> 有效剔除点 5/6 -> 4 点 valid
+    ev_full = build_evidence(TIMES, P_HAT, P_MEAS, EXCLUDE, REASONS_FULL)
     er_full = evidence_rate(EXCLUDE, REASONS_FULL)
     acc_full = monthly_accuracy_excluding(P_HAT, P_MEAS, EXCLUDE)
     pass_full = monthly_pass_rate(P_HAT, P_MEAS, EXCLUDE)
-    print(f"\n[13.4] 补齐凭证：凭证完整率 = {er_full:.1f}% -> 剔除有效")
+    print(f"\n[13.4] 补齐凭证：凭证完整率 = {er_full:.1f}% -> 点 5/6 有效剔除")
+    print(f"       valid = {[r['valid'] for r in ev_full]}（4 点有效）")
     print(f"       4 点计：准确率 = {acc_full:.2f}%、合格率 = {pass_full:.2f}%")
 
     # 13.5 验收判定：五道门槛
@@ -70,7 +73,8 @@ def main():
         align_mask(t_demo) == [True, False, True]              # 13.3 对齐掩码
         and abs(alignment_rate(t_demo) - 66.6666667) < 1e-4    # 13.3 对齐率
         and [r["error"] for r in ev_none] == [2, 1, 1, 0, 12, 12]  # 13.4 误差
-        and [r["valid"] for r in ev_none] == [True, True, True, True, False, False]
+        and [r["valid"] for r in ev_none] == [True, True, True, True, True, True]
+        and [r["valid"] for r in ev_full] == [True, True, True, True, False, False]
         and er_none == 0.0                                     # 13.4 凭证完整率 0%
         and abs(acc_none - 76.6666667) < 1e-4                  # 13.4 无凭证准确率
         and abs(acc_full - 95.9175) < 1e-3                     # 13.4 补齐准确率

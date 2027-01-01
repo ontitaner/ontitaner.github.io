@@ -118,6 +118,16 @@ def test_diagnose_model_drift():
     assert cause == "model_drift"
 
 
+def test_diagnose_priority_when_both_signals_true():
+    # 14.4/14.6 边界：drift=True 且实测持续偏低同时成立（并非逻辑互斥）
+    # -> 按优先级先返回 model_drift，但现场须人工复核测点、先修测点再重训
+    assert check_model_drift(E_DRIFT, True) is True
+    assert check_sensor_anomaly([-2.0, -1.0, -2.0], MEAS_GHI[:3], REF_GHI[:3]) is True
+    cause, _ = diagnose_root_cause([2.0, 1.0, 1.0, 2.0, 1.0, 2.0], -80.0, -100.0,
+                                    MEAS_GHI, REF_GHI, True)
+    assert cause == "model_drift"
+
+
 def test_diagnose_meter_problem():
     cause, _ = diagnose_root_cause(E_METER, -80.0, -100.0,
                                     MEAS_GHI, REF_GHI, False)

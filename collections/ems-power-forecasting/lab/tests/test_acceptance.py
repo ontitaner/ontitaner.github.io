@@ -2,7 +2,7 @@
 """第 13 章一致性测试：锚定正文手算数值与边界语义。
 
 主案例：时标对齐 660/727.5/750 -> [True,False,True]、对齐率 66.67%；
-6 点证据链误差 [+2,+1,+1,0,+12,+12]、valid=[T,T,T,T,F,F]；
+6 点证据链误差 [+2,+1,+1,0,+12,+12]；无凭证 6 点全 valid=[T,T,T,T,T,T]、补齐凭证后 valid=[T,T,T,T,F,F]；
 凭证完整率 无凭证 0% / 补齐 100%；验收判定无凭证 accepted=False、补齐 accepted=True。
 """
 from __future__ import annotations
@@ -50,12 +50,25 @@ def test_alignment_rate_empty():
         alignment_rate([])
 
 
-def test_build_evidence_main():
-    # 13.4 主案例：误差 [+2,+1,+1,0,+12,+12]、valid=[T,T,T,T,F,F]、全部对齐
+def test_build_evidence_no_credential():
+    # 13.4 主案例（无凭证）：exclude 不生效 -> 6 点全 valid、全部对齐
     recs = build_evidence(TIMES, P_HAT, P_MEAS, EXCLUDE, REASONS_NONE)
     assert [r["error"] for r in recs] == [2.0, 1.0, 1.0, 0.0, 12.0, 12.0]
-    assert [r["valid"] for r in recs] == [True, True, True, True, False, False]
+    assert [r["valid"] for r in recs] == [True, True, True, True, True, True]
     assert all(r["aligned"] for r in recs)
+
+
+def test_build_evidence_with_credential():
+    # 13.4 主案例（补齐凭证）：有效剔除点 5/6 -> valid=[T,T,T,T,F,F]
+    recs = build_evidence(TIMES, P_HAT, P_MEAS, EXCLUDE, REASONS_FULL)
+    assert [r["valid"] for r in recs] == [True, True, True, True, False, False]
+
+
+def test_build_evidence_whitespace_reason():
+    # 空白 reason 不算有效凭证 -> 剔除无效，点仍 valid
+    reasons = ["", "", "", "", "   ", "\t"]
+    recs = build_evidence(TIMES, P_HAT, P_MEAS, EXCLUDE, reasons)
+    assert [r["valid"] for r in recs] == [True] * 6
 
 
 def test_build_evidence_length_mismatch():

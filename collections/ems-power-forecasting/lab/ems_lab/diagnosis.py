@@ -10,6 +10,9 @@
     4. 测点问题 meter_problem  ：持续同号偏差 + 实测相对参考持续偏低（传感器脏污）。
 - 核心教学点：模型漂移与测点问题在偏差序列上都是"持续同号"，单看偏差无法区分，
   必须靠旁路信号（drift 触发 vs 实测偏低）交叉验证——这正是"反推"的价值。
+- 两个旁路信号按优先级判定、并非逻辑互斥：diagnose_root_cause 先判模型漂移、再判测点问题；
+  若二者同时成立（drift=True 且实测持续偏低），返回 model_drift，但现场应人工复核测点，
+  并先修测点再重训（否则用被污染的实测数据重训会越训越偏）。
 
 教学示例默认值（对齐主线 30 MW 光伏，15 min 网格）：
 - 孤立尖刺阈值 SPIKE_THRESHOLD = 10 MW（|e| >= 10 且相邻点都 < 10 判孤立）
@@ -118,6 +121,8 @@ def diagnose_root_cause(errors: list[float], nwp_step: float, meas_step: float,
       3) 持续同号 + 漂移触发          -> model_drift（查模型，复用 12 章 detect_drift）
       4) 持续同号 + 实测持续偏低      -> meter_problem（查传感器，需现场巡检，最慢）
       无匹配 -> unknown（人工复核，扩大旁路信号）。
+    优先级说明：3) 与 4) 并非逻辑互斥；二者同时成立时按优先级返回 model_drift，
+    但现场须人工复核测点，并先修测点再重训。
     主案例四组：
       diagnose_root_cause([0,0,12,0,0,0], -80, -100, [800]*6, [800]*6, False)
           -> ("data_pollution", ...)

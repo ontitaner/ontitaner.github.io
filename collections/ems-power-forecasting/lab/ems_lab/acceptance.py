@@ -7,7 +7,8 @@
   1. 跨时标对齐：预测与实测必须落到同一 15 min 网格（±2.5 min 容差，复用 04 章 offset 口径），
      错位点不计入考核但必须留痕（aligned=False）。
   2. 剔除凭证：被剔除的限电/检修/异常点必须有凭证（限电指令/检修票/异常日志，reason 非空），
-     凭证缺失 = 剔除无效，该点必须计入考核。
+     凭证缺失 = 剔除无效，该点必须计入考核。因此有效点语义为"有效剔除才排除"：
+     valid = aligned and not (exclude and reason 非空)；无凭证时 exclude 不生效。
 - 验收判定 = 复用 08 章 assess 三道门槛 + 新增对齐率、凭证完整率两道，五道全过才放行。
 
 教学示例默认值（对齐 08 章，主线 30 MW 光伏）：
@@ -15,7 +16,8 @@
 - 对齐率门槛 99%、凭证完整率门槛 100%
 - 主案例 6 点：P_hat=[20,25,22,18,24,26]、P_meas=[18,24,21,18,12,14]
   后两点为限电/检修（exclude=[F,F,F,F,T,T]）。若无凭证 -> 凭证完整率 0% -> 剔除无效
-  -> 6 点全计入 RMSE=7.0 -> 76.67%（不合格）；补齐凭证 -> 4 点 RMSE=sqrt(1.5)≈1.2247
+  -> 6 点全 valid（[T,T,T,T,T,T]）且全计入 RMSE=7.0 -> 76.67%（不合格）；
+  补齐凭证 -> 有效剔除点 5/6 -> valid=[T,T,T,T,F,F]，4 点 RMSE=sqrt(1.5)≈1.2247
   -> 95.92%（合格）。
 """
 from __future__ import annotations
@@ -58,8 +60,10 @@ def build_evidence(times_min: list, p_hat: list, p_meas: list,
     """构建证据链：逐点记录对齐/误差/剔除/凭证/有效，验收复核的最小单元。
 
     返回 list[dict]，每项 = {timestamp_min, aligned, p_hat, p_meas, error,
-    exclude, reason, valid}。valid = aligned 且 not exclude（参与考核统计的点）。
-    主案例 6 点：误差 = [+2,+1,+1,0,+12,+12]；点5/6 exclude -> valid=False。
+    exclude, reason, valid}。有效点语义为"有效剔除才排除"：
+    valid = aligned and not (exclude and 凭证非空)，凭证非空 = str(reason).strip() 为真。
+    主案例 6 点：误差 = [+2,+1,+1,0,+12,+12]；无凭证 -> 6 点全 valid=True；
+    补齐凭证后点5/6 有效剔除 -> valid=False。
     """
     if not (len(times_min) == len(p_hat) == len(p_meas)
             == len(exclude) == len(reasons)):
@@ -79,13 +83,13 @@ def build_evidence(times_min: list, p_hat: list, p_meas: list,
             "error": h - m,
             "exclude": x,
             "reason": r,
-            "valid": a and not x,
+            "valid": a and not (x and bool(str(r).strip())),
         })
     return records
 
 
 def evidence_rate(exclude: list[bool], reasons: list) -> float:
-    """剔除凭证完整率 = 被剔除点中有凭证（reason 非空）的比例 × 100。
+    """剔除凭证完整率 = 被剔除点中有凭证（reason 去空白后非空）的比例 × 100。
 
     无剔除点时返回 100.0（空集边界：没有剔除就没有凭证需求）。
     主案例：exclude=[F,F,F,F,T,T]、reasons 全空 -> 0.0；
@@ -98,7 +102,7 @@ def evidence_rate(exclude: list[bool], reasons: list) -> float:
     excluded_reasons = [r for x, r in zip(exclude, reasons) if x]
     if not excluded_reasons:
         return 100.0
-    has_reason = sum(1 for r in excluded_reasons if r)
+    has_reason = sum(1 for r in excluded_reasons if str(r).strip())
     return has_reason / len(excluded_reasons) * 100.0
 
 
