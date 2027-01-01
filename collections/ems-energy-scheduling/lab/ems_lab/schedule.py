@@ -1,9 +1,11 @@
 # @AI_GENERATED
 """日前充放电收益算例与互斥充放 MILP
 
-对应章节：01 峰谷套利（一充一放），05 日前优化（两充两放）
+对应章节：02 峰谷套利（一充一放），07 日前优化（两充两放 + MILP），12 经济性评价（退化成本）
 
 约定（附录B）：能量 MWh，电价元/MWh，放电为正。
+退化成本口径（教学示例）：每完整等效循环 5,000 元（80 MWh 电池侧吞吐 /
+76 MWh 并网侧放电），折合约 65.79 元/MWh 放电量。
 """
 from __future__ import annotations
 
@@ -12,6 +14,26 @@ import math
 PRICE_VALLEY = 350.0  # 元/MWh
 PRICE_FLAT = 700.0
 PRICE_PEAK = 1200.0
+DEGRADATION_COST_PER_CYCLE = 5000.0  # 元/完整等效循环
+E_OUT_PER_CYCLE_MWH = 76.0           # 并网侧放电量/完整等效循环（MWh）
+
+
+def degradation_cost(cycles: float = 1.0,
+                     cost_per_cycle: float = DEGRADATION_COST_PER_CYCLE) -> float:
+    """按完整等效循环数计算退化成本（元）；cycles 可为小数（部分循环）。"""
+    if not math.isfinite(cycles) or cycles < 0.0:
+        raise ValueError("cycles must be finite and non-negative")
+    if not math.isfinite(cost_per_cycle) or cost_per_cycle < 0.0:
+        raise ValueError("cost_per_cycle must be finite and non-negative")
+    return cycles * cost_per_cycle
+
+
+def degradation_per_mwh(cost_per_cycle: float = DEGRADATION_COST_PER_CYCLE,
+                        e_out_per_cycle: float = E_OUT_PER_CYCLE_MWH) -> float:
+    """每 MWh 并网侧放电量摊到的退化成本（元/MWh）。"""
+    if not math.isfinite(e_out_per_cycle) or e_out_per_cycle <= 0.0:
+        raise ValueError("e_out_per_cycle must be finite and positive")
+    return cost_per_cycle / e_out_per_cycle
 
 
 def _calc(e_stored: float, buy_price: float, sell_price: float,
@@ -27,24 +49,34 @@ def _calc(e_stored: float, buy_price: float, sell_price: float,
 def one_cycle(e_avail_mwh: float = 80.0,
               price_valley: float = PRICE_VALLEY,
               price_peak: float = PRICE_PEAK,
-              eta_chg: float = 0.95, eta_dis: float = 0.95) -> dict:
-    """一充一放算术示例：谷段充 e_avail，峰段放尽，不含退化成本。"""
-    return _calc(e_avail_mwh, price_valley, price_peak, eta_chg, eta_dis)
+              eta_chg: float = 0.95, eta_dis: float = 0.95,
+              degradation_cost_per_cycle: float = DEGRADATION_COST_PER_CYCLE) -> dict:
+    """一充一放算术示例：谷段充 e_avail，峰段放尽；profit 为毛收益，
+    net_profit 已扣一个完整等效循环的退化成本。"""
+    r = _calc(e_avail_mwh, price_valley, price_peak, eta_chg, eta_dis)
+    r["degradation"] = degradation_cost_per_cycle
+    r["net_profit"] = r["profit"] - degradation_cost_per_cycle
+    return r
 
 
 def two_cycle(e_avail_mwh: float = 80.0,
               price_valley: float = PRICE_VALLEY,
               price_flat: float = PRICE_FLAT,
               price_peak: float = PRICE_PEAK,
-              eta_chg: float = 0.95, eta_dis: float = 0.95) -> dict:
+              eta_chg: float = 0.95, eta_dis: float = 0.95,
+              degradation_cost_per_cycle: float = DEGRADATION_COST_PER_CYCLE) -> dict:
     """两充两放固定模板算术示例，不是通用价格排序优化器或寿命成本模型。"""
-    first = _calc(e_avail_mwh, price_valley, price_peak, eta_chg, eta_dis)
-    second = _calc(e_avail_mwh, price_flat, price_peak, eta_chg, eta_dis)
+    first = one_cycle(e_avail_mwh, price_valley, price_peak, eta_chg, eta_dis,
+                      degradation_cost_per_cycle)
+    second = one_cycle(e_avail_mwh, price_flat, price_peak, eta_chg, eta_dis,
+                       degradation_cost_per_cycle)
     return dict(
         first=first, second=second,
         profit=first["profit"] + second["profit"],
         revenue=first["revenue"] + second["revenue"],
         cost=first["cost"] + second["cost"],
+        degradation=first["degradation"] + second["degradation"],
+        net_profit=first["net_profit"] + second["net_profit"],
     )
 
 
@@ -52,11 +84,14 @@ def optimize_dispatch(prices: list[float], initial_soc: float,
                       terminal_soc: float | None = None, dt_h: float = 1.0,
                       p_nom: float = 50.0, e_nom: float = 100.0,
                       soc_min: float = 0.10, soc_max: float = 0.90,
-                      eta_chg: float = 0.95, eta_dis: float = 0.95) -> dict:
+                      eta_chg: float = 0.95, eta_dis: float = 0.95,
+                      degradation_per_mwh: float = 0.0) -> dict:
     """Solve a grid-side dispatch MILP; prices are in 元/MWh and power in MW.
 
     A binary mode variable and p_nom big-M bounds prohibit simultaneous
     charge/discharge. The terminal SOC is unconstrained unless supplied.
+    ``degradation_per_mwh`` (元/MWh 放电量) is deducted from discharge revenue
+    when positive; default 0 keeps the gross-revenue teaching result.
     """
     from scipy.optimize import Bounds, LinearConstraint, milp
     from scipy.sparse import lil_matrix
@@ -78,6 +113,8 @@ def optimize_dispatch(prices: list[float], initial_soc: float,
         raise ValueError("dt_h, p_nom, and e_nom must be positive")
     if not all(0.0 < eta <= 1.0 for eta in (eta_chg, eta_dis)):
         raise ValueError("charge and discharge efficiencies must be in (0, 1]")
+    if not math.isfinite(degradation_per_mwh) or degradation_per_mwh < 0.0:
+        raise ValueError("degradation_per_mwh must be finite and non-negative")
 
     n = len(prices)
     i_dis = 0
@@ -91,7 +128,7 @@ def optimize_dispatch(prices: list[float], initial_soc: float,
     integrality = [0] * n_vars
 
     for t, price in enumerate(prices):
-        objective[i_dis + t] = -price * dt_h
+        objective[i_dis + t] = -(price - degradation_per_mwh) * dt_h
         objective[i_chg + t] = price * dt_h
         upper[i_dis + t] = p_nom
         upper[i_chg + t] = p_nom

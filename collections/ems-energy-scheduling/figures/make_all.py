@@ -1,5 +1,5 @@
 # @AI_GENERATED
-"""一键生成储能能量管理与经济调度教材全部插图。"""
+"""一键生成储能能量管理与经济调度教材全部插图（15 讲，共 25 张）。"""
 from __future__ import annotations
 
 import sys
@@ -9,26 +9,40 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import _style
 from _style import manifest
-import ch01_price_arbitrage
-import ch02_shaving
-import ch03_pv_smoothing
-import ch04_feasible
-import ch05_schedule
-import ch06_rolling
-import ch07_bidding
-import ch08_stack
-import ch09_attribution
+import ch00_map
+import ch01_energy_flow
+import ch02_figures
+import ch03_figures
+import ch04_figures
+import ch05_figures
+import ch06_figures
+import ch07_figures
+import ch08_figures
+import ch09_figures
+import ch10_figures
+import ch11_figures
+import ch12_figures
+import ch13_bridge
+import ch14_figures
+import cover
 
 MODULES = {
-    "ch01": ch01_price_arbitrage,
-    "ch02": ch02_shaving,
-    "ch03": ch03_pv_smoothing,
-    "ch04": ch04_feasible,
-    "ch05": ch05_schedule,
-    "ch06": ch06_rolling,
-    "ch07": ch07_bidding,
-    "ch08": ch08_stack,
-    "ch09": ch09_attribution,
+    "cover": cover,
+    "ch00": ch00_map,
+    "ch01": ch01_energy_flow,
+    "ch02": ch02_figures,
+    "ch03": ch03_figures,
+    "ch04": ch04_figures,
+    "ch05": ch05_figures,
+    "ch06": ch06_figures,
+    "ch07": ch07_figures,
+    "ch08": ch08_figures,
+    "ch09": ch09_figures,
+    "ch10": ch10_figures,
+    "ch11": ch11_figures,
+    "ch12": ch12_figures,
+    "ch13": ch13_bridge,
+    "ch14": ch14_figures,
 }
 
 if __name__ == "__main__":

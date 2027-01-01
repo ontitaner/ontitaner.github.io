@@ -1,10 +1,15 @@
 # @AI_GENERATED
 """辅助服务叠加的容量分配
 
-对应章节：08 辅助服务叠加
+对应章节：11 辅助服务叠加
 
-教学示例（对齐 08.3）：
-  额定 50MW，一次调频（PFR）备用 10MW，剩余 40MW 用于套利放电。
+两套口径：
+  P-Q 能力圆（主）   pmax_for_q / arbitrage_active_limit：
+      P^2 + Q^2 <= S_nom^2。S_nom=50 MVA、Q=5 Mvar 时 P_max=49.75 MW，
+      再扣 PFR 10 MW，套利有功上限 39.75 MW。
+  标量预算（教学简化） capacity_split：把 Mvar 按 1:1 折算成 MW-equivalent，
+      仅作预算演示（35 MW），不是物理校核。
+另给出 PFR 备用所需的 SOC 能量裕度。
 """
 from __future__ import annotations
 
@@ -60,4 +65,45 @@ def capacity_split(p_nom: float = 50.0, pfr_reserve: float = 10.0,
         pfr_shortfall=pfr_reserve - pfr,
         volt_shortfall=volt_equivalent - volt,
     )
+
+
+def pmax_for_q(s_nom_mva: float, q_mvar: float) -> float:
+    """能力圆 P^2 + Q^2 <= S_nom^2 下，给定无功 Q 的最大有功 P（MW）。"""
+    if not math.isfinite(s_nom_mva) or s_nom_mva <= 0.0:
+        raise ValueError("s_nom_mva must be finite and positive")
+    if not math.isfinite(q_mvar):
+        raise ValueError("q_mvar must be finite")
+    if abs(q_mvar) > s_nom_mva:
+        raise ValueError("|q_mvar| cannot exceed s_nom_mva")
+    return math.sqrt(s_nom_mva ** 2 - q_mvar ** 2)
+
+
+def arbitrage_active_limit(s_nom_mva: float = 50.0, q_reserve_mvar: float = 5.0,
+                           pfr_reserve_mw: float = 10.0) -> float:
+    """能力圆口径下的套利有功上限 = sqrt(S_nom^2 - Q^2) - PFR（MW，非负）。"""
+    if not math.isfinite(pfr_reserve_mw) or pfr_reserve_mw < 0.0:
+        raise ValueError("pfr_reserve_mw must be finite and non-negative")
+    pmax = pmax_for_q(s_nom_mva, q_reserve_mvar)
+    return max(0.0, pmax - pfr_reserve_mw)
+
+
+def pfr_energy_margin(pfr_mw: float, duration_h: float = 0.25,
+                      eta_chg: float = 0.95, eta_dis: float = 0.95) -> dict:
+    """一次调频备用所需的电池侧能量裕度（MWh）。
+
+    up_mwh_battery：向上响应（放电）duration_h 需预留的电池侧能量
+    = PFR × duration_h / η_dis；
+    down_mwh_battery：向下响应（充电）duration_h 需预留的电池侧空余容量
+    = PFR × duration_h × η_chg。
+    """
+    if not math.isfinite(pfr_mw) or pfr_mw < 0.0:
+        raise ValueError("pfr_mw must be finite and non-negative")
+    if not math.isfinite(duration_h) or duration_h <= 0.0:
+        raise ValueError("duration_h must be finite and positive")
+    if not all(0.0 < eta <= 1.0 for eta in (eta_chg, eta_dis)):
+        raise ValueError("efficiencies must be in (0, 1]")
+    return {
+        "up_mwh_battery": pfr_mw * duration_h / eta_dis,
+        "down_mwh_battery": pfr_mw * duration_h * eta_chg,
+    }
 # @AI_GENERATED: end
