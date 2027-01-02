@@ -1,0 +1,25 @@
+<!-- @AI_GENERATED 电力系统主题站点图标：输电铁塔与电网节点 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="EMS Docs">
+  <defs>
+    <linearGradient id="power" x1="14" y1="10" x2="50" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45d6ff" />
+      <stop offset="0.52" stop-color="#58a6ff" />
+      <stop offset="1" stop-color="#4affc4" />
+    </linearGradient>
+    <radialGradient id="glow" cx="32" cy="30" r="26" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45d6ff" stop-opacity="0.25" />
+      <stop offset="1" stop-color="#45d6ff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#05060b" />
+  <circle cx="32" cy="32" r="22" fill="url(#glow)" />
+  <circle cx="32" cy="32" r="28.8" fill="none" stroke="url(#power)" stroke-width="2.2" opacity="0.9" />
+  <g fill="none" stroke="url(#power)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 9 20 55M32 9l12 46" stroke-width="2.8" />
+    <path d="M22.5 20h19M15 32h34" stroke-width="2.6" />
+    <path d="M20.5 20v4M43.5 20v4M15 32v4M49 32v4" stroke-width="2.1" />
+    <path d="M27.8 20 38.5 32M36.2 20 25.5 32" stroke-width="1.4" />
+    <path d="M25.5 32 42.5 45M38.5 32 21.5 45" stroke-width="1.4" />
+  </g>
+</svg>
+<!-- @AI_GENERATED: end -->
