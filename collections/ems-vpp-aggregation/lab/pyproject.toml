@@ -1,0 +1,9 @@
+[project]
+name = "ems-vpp-aggregation-lab"
+version = "0.1.0"
+description = "EMS VPP aggregation course supporting lab"
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

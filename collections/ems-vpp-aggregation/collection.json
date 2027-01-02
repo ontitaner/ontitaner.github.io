@@ -1,0 +1,10 @@
+{
+  "_comment": "@AI_GENERATED",
+  "name": "EMS 虚拟电厂聚合：资源建模、优化、通信与结算",
+  "order": 43,
+  "description": "面向 VPP 聚合商与 EMS 开发者的虚拟电厂聚合工程教程：以一个园区和主线事件 E1 贯穿资源台账、聚合可调能力、基线反事实、预测与市场、日前/日内/实时优化、指令分解、响应核算与结算，附 3 个附录与可运行 lab。",
+  "icon": "🔌",
+  "level": "进阶",
+  "cover": "img/cover.png",
+  "_comment_end": "@AI_GENERATED: end"
+}
